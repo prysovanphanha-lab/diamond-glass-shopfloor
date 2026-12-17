@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     html, body {
-      overflow-x: hidden;
+      overflow-x: clip;
       max-width: 100%;
     }
     body {
@@ -514,6 +514,21 @@
         flex-direction: column;
       }
     }
+    /* Strictly sticky topbar & Projects Search/Filter bar */
+    #slim-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    #prj-sticky-filter-bar {
+      position: sticky;
+      top: 56px;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.12);
+    }
   </style>
   <style id="styles-mobile">
     /* Pro Shop-Floor Mobile UI (scoped strictly to html[data-ui-mode="mobile"]) */
@@ -573,6 +588,21 @@
       -webkit-overflow-scrolling: touch;
     }
 
+    /* Strictly sticky Mobile topbar & Projects Search/Filter bar */
+    html[data-ui-mode="mobile"] #slim-topbar {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 40 !important;
+    }
+    html[data-ui-mode="mobile"] #prj-sticky-filter-bar {
+      position: sticky !important;
+      top: 56px !important;
+      z-index: 30 !important;
+      background: rgba(255, 255, 255, 0.97) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
+    }
     /* Mobile Projects/Portfolio 10/10 Polish */
     html[data-ui-mode="mobile"] #projects-portfolio-view {
       padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
@@ -729,19 +759,21 @@
       border-radius: 14px !important;
     }
 
-    /* Bottom-sheet presentation for WO Transfer, Quick Keypad & QR Label Print modals */
+    /* Bottom-sheet presentation for WO Transfer, Quick Keypad, QR Label Print & Stage Drilldown modals */
     html[data-ui-mode="mobile"] #modal-wo-transfer,
     html[data-ui-mode="mobile"] #modal-quick-item-transfer,
-    html[data-ui-mode="mobile"] #modal-qr-label-print {
+    html[data-ui-mode="mobile"] #modal-qr-label-print,
+    html[data-ui-mode="mobile"] #modal-stage-bottleneck-drilldown {
       align-items: flex-end !important;
       padding: 0 !important;
     }
     html[data-ui-mode="mobile"] #wo-transfer-modal-content,
     html[data-ui-mode="mobile"] #quick-item-transfer-content,
-    html[data-ui-mode="mobile"] #qr-label-print-content {
+    html[data-ui-mode="mobile"] #qr-label-print-content,
+    html[data-ui-mode="mobile"] #stage-bottleneck-drilldown-content {
       border-radius: 20px 20px 0 0 !important;
       max-width: 100% !important;
-      max-height: 94vh !important;
+      max-height: 92vh !important;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
@@ -753,7 +785,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
+<body class="min-h-screen flex flex-col overflow-x-clip">
 
   <!-- Global Loading Spinner -->
   <div id="loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
@@ -992,7 +1024,7 @@
     <div class="app-main-col flex-1 flex flex-col min-w-0 w-full">
 
       <!-- Slim Contextual Top Utility Bar (56px height) -->
-      <header id="slim-topbar" class="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs shrink-0">
+      <header id="slim-topbar" class="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs shrink-0">
         <div class="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between gap-2.5">
 
           <!-- Left: Mobile Hamburger + Brand OR Desktop Contextual Breadcrumb & Page Title -->
@@ -1203,7 +1235,7 @@
     <div class="app-main-col flex-1 flex flex-col min-w-0 w-full">
 
       <!-- High-Contrast Mobile Top Utility Bar -->
-      <header id="slim-topbar" class="sticky top-0 z-30 h-14 bg-slate-950/95 text-white backdrop-blur-md border-b border-slate-800 shadow-sm shrink-0 overflow-hidden">
+      <header id="slim-topbar" class="sticky top-0 z-40 h-14 bg-slate-950/95 text-white backdrop-blur-md border-b border-slate-800 shadow-sm shrink-0 overflow-hidden">
         <div class="h-full px-2.5 flex items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
             <button type="button" id="btn-mobile-drawer-open" onclick="toggleMobileDrawer(true)" data-i18n-title="sb_menu" title="Menu"
@@ -1454,6 +1486,13 @@
   <div id="modal-project-detail" onclick="if(event.target===this) closeProjectDetailModal()"
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/70 backdrop-blur-xs p-0 sm:p-4">
     <div id="project-detail-modal-content" class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] sm:max-h-[92vh] flex flex-col overflow-hidden border-t sm:border border-slate-300"></div>
+  </div>
+
+  <!-- Stage Bottleneck & Status Breakdown WO Drilldown Modal / Drawer -->
+  <div id="modal-stage-bottleneck-drilldown" role="dialog" aria-modal="true"
+    onclick="if(event.target===this) closeStageBottleneckDrilldown()"
+    class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4">
+    <div id="stage-bottleneck-drilldown-content" class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden border-t sm:border border-slate-300"></div>
   </div>
 
   <!-- Official Site Progress Matrix Report Modal (A4 Landscape Print & Export) -->
@@ -1760,7 +1799,7 @@
       woModal: { open: false, woId: '', focusDetailId: '', focusFromStage: '', search: '', showHistory: false },
       quickPopup: { open: false, woId: '', detailId: '', fromStage: '' },
       lineRouteModal: { open: false, lineIdx: -1, stages: [] },
-      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', chartMetric: 'pcs', detailModalOpen: false, detailPrjKey: '', searchOpen: false, highlightPrjKey: '' },
+      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', chartMetric: 'pcs', detailModalOpen: false, detailPrjKey: '', stageDrilldownOpen: false, stageDrilldownBucket: '', searchOpen: false, highlightPrjKey: '' },
       siteMatrix: { open: false, prjKey: '', mode: 'site', groupBy: 'block', reportDate: '', signatures: null },
       confirmModal: { open: false, resolve: null },
       camera: { running: false, engine: '', stream: null, rafId: null, zxingReader: null, cropCanvas: null, permissionDenied: false, torchSupported: false, torchOn: false, statusText: '', lastText: '', lastTime: 0 },
@@ -3463,6 +3502,7 @@
         if (APP.quickPopup && APP.quickPopup.open && APP.quickPopup.detailId) renderQuickItemTransferPopup();
         if (APP.lineRouteModal && APP.lineRouteModal.open) renderLineRouteModal();
         if (APP.projectPortfolio && APP.projectPortfolio.detailModalOpen && APP.projectPortfolio.detailPrjKey) renderProjectDetailModal();
+      if (APP.projectPortfolio && APP.projectPortfolio.stageDrilldownOpen && APP.projectPortfolio.stageDrilldownBucket) renderStageBottleneckDrilldownModal();
         if (APP.siteMatrix && APP.siteMatrix.open) renderSiteMatrixModal();
       }
     }
@@ -4498,6 +4538,7 @@
       closeQuickItemTransferPopup();
       closeChangePasswordModal();
       if (typeof closeProjectDetailModal === 'function') closeProjectDetailModal();
+      if (typeof closeStageBottleneckDrilldown === 'function') closeStageBottleneckDrilldown();
       if (typeof closeSiteMatrixModal === 'function') closeSiteMatrixModal();
       if (typeof closeQuickNewProjectModal === 'function') closeQuickNewProjectModal();
       setLoginFormBusy(false);
@@ -4756,13 +4797,17 @@
     });
 
     document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && APP.projectPortfolio && APP.projectPortfolio.stageDrilldownOpen) {
+        closeStageBottleneckDrilldown();
+        return;
+      }
       if (ev.key === 'Escape' && APP.routeDropdownOpen) {
         closeRouteDropdown();
       }
       if (APP.tab === 'projects') {
         const anyModalOpen = Boolean(
           (APP.confirmModal && APP.confirmModal.open) ||
-          (APP.projectPortfolio && APP.projectPortfolio.detailModalOpen)
+          (APP.projectPortfolio && (APP.projectPortfolio.detailModalOpen || APP.projectPortfolio.stageDrilldownOpen))
         );
         const tag = ev.target && ev.target.tagName ? String(ev.target.tagName).toLowerCase() : '';
         const isTypingEl = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(ev.target && ev.target.isContentEditable);
@@ -5110,6 +5155,9 @@
         }
         if (APP.projectPortfolio && APP.projectPortfolio.detailModalOpen && APP.projectPortfolio.detailPrjKey) {
           renderProjectDetailModal();
+        }
+        if (APP.projectPortfolio && APP.projectPortfolio.stageDrilldownOpen && APP.projectPortfolio.stageDrilldownBucket) {
+          renderStageBottleneckDrilldownModal();
         }
         if (APP.siteMatrix && APP.siteMatrix.open) {
           renderSiteMatrixModal();
@@ -12379,9 +12427,13 @@
         const frac = b.val / donut.totalVal;
         const dashLen = Math.max(1.5, frac * circ);
         const seg = '<circle cx="72" cy="72" r="' + r + '" fill="none" stroke="' + b.color + '" stroke-width="18" ' +
+          'pointer-events="stroke" role="button" tabindex="0" ' +
+          'class="cursor-pointer transition-opacity hover:opacity-80 focus:outline-none" ' +
+          'onclick="openStageBottleneckDrilldown(\'' + escJsArg(b.id) + '\')" ' +
+          'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openStageBottleneckDrilldown(\'' + escJsArg(b.id) + '\');}" ' +
           'stroke-dasharray="' + dashLen.toFixed(2) + ' ' + circ.toFixed(2) + '" ' +
           'stroke-dashoffset="' + (-offsetAcc).toFixed(2) + '">' +
-          '<title>' + esc(b.label) + ': ' + fmt(b.val) + ' ' + donut.unit + ' (' + Math.round(frac * 100) + '%)</title></circle>';
+          '<title>' + esc(b.label) + ': ' + fmt(b.val) + ' ' + donut.unit + ' (' + Math.round(frac * 100) + '%) — Click to view WOs</title></circle>';
         offsetAcc += dashLen;
         return seg;
       }).join('') : '<circle cx="72" cy="72" r="' + r + '" fill="none" stroke="#e2e8f0" stroke-width="18"></circle>';
@@ -12389,15 +12441,17 @@
       const legendHtml = donut.buckets.length > 0 ? donut.buckets.map(b => {
         const share = donut.totalVal > 0 ? Math.round((b.val / donut.totalVal) * 100) : 0;
         return `
-          <div class="flex items-center justify-between gap-2 text-xs py-1 border-b border-slate-100 last:border-b-0">
+          <button type="button" onclick="openStageBottleneckDrilldown('${escJsArg(b.id)}')"
+            class="w-full text-left cursor-pointer group flex items-center justify-between gap-2 text-xs py-1.5 px-2 -mx-2 rounded-lg hover:bg-slate-50 active:bg-slate-100 border-b border-slate-100 last:border-b-0 transition">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="w-3 h-3 rounded-xs shrink-0" style="background:${b.color}"></span>
-              <span class="font-bold text-slate-700 truncate">${esc(b.label)}</span>
+              <span class="w-3 h-3 rounded-xs shrink-0 ring-1 ring-black/10" style="background:${b.color}"></span>
+              <span class="font-bold text-slate-700 group-hover:text-blue-700 truncate transition">${esc(b.label)}</span>
             </div>
-            <div class="font-mono font-extrabold text-slate-900 whitespace-nowrap shrink-0">
-              ${fmt(b.val)} <span class="text-[10.5px] font-sans text-slate-400">${donut.unit} (${share}%)</span>
+            <div class="flex items-center gap-1.5 font-mono font-extrabold text-slate-900 whitespace-nowrap shrink-0">
+              <span>${fmt(b.val)} <span class="text-[10.5px] font-sans text-slate-400">${donut.unit} (${share}%)</span></span>
+              <span class="text-slate-300 group-hover:text-blue-600 font-sans text-xs transition">›</span>
             </div>
-          </div>
+          </button>
         `;
       }).join('') : '<div class="py-6 text-center text-xs text-slate-400">' + esc(t('prj_no_match')) + '</div>';
 
@@ -12405,9 +12459,12 @@
 
       return `
         <div id="prj-chart-donut-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col">
-          <div class="mb-3 pb-2.5 border-b border-slate-100">
-            <h3 class="font-extrabold text-sm text-slate-900">🍩 ${esc(t('prj_chart_donut_title'))}</h3>
-            <p class="text-[11px] text-slate-500">${esc(t('prj_chart_donut_sub'))}</p>
+          <div class="mb-3 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-sm text-slate-900">🍩 ${esc(t('prj_chart_donut_title'))}</h3>
+              <p class="text-[11px] text-slate-500">${esc(t('prj_chart_donut_sub'))}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-[10px] font-bold shrink-0 whitespace-nowrap">Click for WOs</span>
           </div>
           <div class="flex flex-col sm:flex-row items-center gap-4 flex-1">
             <div class="relative w-36 h-36 shrink-0">
@@ -12421,8 +12478,267 @@
                 <span class="text-[10px] font-mono font-bold text-amber-700 mt-0.5">WIP: ${fmt(donut.wipVal)}</span>
               </div>
             </div>
-            <div class="flex-1 w-full min-w-0">${legendHtml}</div>
+            <div class="flex-1 w-full min-w-0 px-1">${legendHtml}</div>
           </div>
+        </div>
+      `;
+    }
+
+    function getStageDonutBucketMeta(bucketId) {
+      const map = {
+        cutting: { id: 'cutting', label: t('prj_bkt_cutting'), color: '#4f46e5' },
+        assembling: { id: 'assembling', label: t('prj_bkt_assembling'), color: '#2563eb' },
+        glass: { id: 'glass', label: t('prj_bkt_glass'), color: '#0891b2' },
+        delivery: { id: 'delivery', label: t('prj_bkt_delivery'), color: '#d97706' },
+        install: { id: 'install', label: t('prj_bkt_install'), color: '#7c3aed' },
+        qc: { id: 'qc', label: t('prj_bkt_qc'), color: '#c026d3' },
+        completed: { id: 'completed', label: t('prj_bkt_completed'), color: '#10b981' }
+      };
+      return map[bucketId] || { id: bucketId, label: String(bucketId || ''), color: '#475569' };
+    }
+
+    function computeStageBottleneckWoRows(bucketId) {
+      const meta = getStageDonutBucketMeta(bucketId);
+      const allPrjRows = computeProjectProgressRows(APP.workOrders || []);
+      const filteredPrjRows = getFilteredProjectPortfolioRows(allPrjRows);
+      const detailsByWo = {};
+      (APP.details || []).forEach(d => {
+        const wid = String(d.WO_ID || '');
+        if (!detailsByWo[wid]) detailsByWo[wid] = [];
+        detailsByWo[wid].push(d);
+      });
+
+      const woRows = [];
+      let totalPcs = 0;
+      let totalSqm = 0;
+
+      filteredPrjRows.forEach(p => {
+        (p.wos || []).forEach(w => {
+          const wid = String(w.WO_ID || '');
+          const dList = detailsByWo[wid] || [];
+          let matchPcs = 0;
+          let matchSqm = 0;
+          const stageSet = new Set();
+          const itemCodes = [];
+          const seenItems = new Set();
+
+          dList.forEach(d => {
+            const qty = Math.max(0, Math.round(Number(d.Qty) || 0));
+            const sqm = round4(Number(d.Area_Sqm) || 0);
+            const unitSqm = qty > 0 ? (sqm / qty) : 0;
+            const itemLabel = String(d.ItemCode || d.Description || '').trim();
+
+            if (bucketId === 'completed') {
+              const doneQ = Math.min(qty, Math.max(0, Math.round(Number(d.Completed_Qty) || 0)));
+              if (doneQ > 0) {
+                const doneSqm = doneQ >= qty ? sqm : round4(Math.min(sqm, doneQ * unitSqm));
+                matchPcs += doneQ;
+                matchSqm = round4(matchSqm + doneSqm);
+                stageSet.add('Completed');
+                if (itemLabel && !seenItems.has(itemLabel)) {
+                  seenItems.add(itemLabel);
+                  itemCodes.push(itemLabel);
+                }
+              }
+            } else {
+              const bals = getDetailStageBalances(d);
+              Object.keys(bals).forEach(stCode => {
+                if (isCompletedStageCode(stCode)) return;
+                const qAt = Math.max(0, Math.round(Number(bals[stCode]) || 0));
+                if (qAt > 0 && (classifyStageBucketKey(stCode) || 'install') === bucketId) {
+                  const sAt = qty > 0 ? round4(Math.min(sqm, qAt * unitSqm)) : 0;
+                  matchPcs += qAt;
+                  matchSqm = round4(matchSqm + sAt);
+                  stageSet.add(stCode);
+                  if (itemLabel && !seenItems.has(itemLabel)) {
+                    seenItems.add(itemLabel);
+                    itemCodes.push(itemLabel);
+                  }
+                }
+              });
+            }
+          });
+
+          if (matchPcs > 0 || matchSqm > 0) {
+            totalPcs += matchPcs;
+            totalSqm = round4(totalSqm + matchSqm);
+            const itemSummary = itemCodes.length > 0
+              ? (itemCodes.slice(0, 2).join(', ') + (itemCodes.length > 2 ? (' +' + (itemCodes.length - 2)) : ''))
+              : String(w.Work_Type || '—');
+            woRows.push({
+              woId: wid,
+              prjKey: p.key,
+              prjId: p.prjId || w.PRJ_ID || '—',
+              projectName: p.projectName || w.Project_Name || '—',
+              customerName: p.customerName || w.Customer_Name || '',
+              workType: String(w.Work_Type || '').trim(),
+              itemSummary: itemSummary,
+              pcs: matchPcs,
+              sqm: matchSqm,
+              stages: Array.from(stageSet),
+              woStatus: String(w.Status || 'Draft'),
+              overallStatus: String(w.Overall_Status || '')
+            });
+          }
+        });
+      });
+
+      woRows.sort((a, b) => (b.pcs - a.pcs) || (b.sqm - a.sqm) || a.woId.localeCompare(b.woId));
+      return { meta: meta, totalPcs: totalPcs, totalSqm: totalSqm, rows: woRows };
+    }
+
+    function openStageBottleneckDrilldown(bucketId) {
+      if (!bucketId) return;
+      APP.projectPortfolio.stageDrilldownOpen = true;
+      APP.projectPortfolio.stageDrilldownBucket = String(bucketId);
+      renderStageBottleneckDrilldownModal();
+      const m = document.getElementById('modal-stage-bottleneck-drilldown');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeStageBottleneckDrilldown() {
+      APP.projectPortfolio.stageDrilldownOpen = false;
+      APP.projectPortfolio.stageDrilldownBucket = '';
+      const m = document.getElementById('modal-stage-bottleneck-drilldown');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function openWoFromStageDrilldown(woId, prjKey) {
+      closeStageBottleneckDrilldown();
+      if (canAccessTab('shopfloor')) {
+        openWoTransferModal(woId);
+      } else if (canAccessTab('create-wo')) {
+        loadWoIntoForm(woId);
+      } else if (prjKey) {
+        openProjectDetailModal(prjKey);
+      }
+    }
+
+    function renderStageBottleneckDrilldownModal() {
+      const container = document.getElementById('stage-bottleneck-drilldown-content');
+      if (!container) return;
+      const bucketId = APP.projectPortfolio && APP.projectPortfolio.stageDrilldownBucket;
+      if (!bucketId) {
+        container.innerHTML = '';
+        return;
+      }
+      const data = computeStageBottleneckWoRows(bucketId);
+      const meta = data.meta;
+      const rows = data.rows || [];
+
+      const desktopRowsHtml = rows.length > 0 ? rows.map(r => `
+        <tr class="hover:bg-blue-50/40 transition border-b border-slate-100 last:border-b-0">
+          <td class="px-3.5 py-2.5 whitespace-nowrap">
+            <button type="button" onclick="openWoFromStageDrilldown('${escJsArg(r.woId)}', '${escJsArg(r.prjKey)}')"
+              class="font-mono font-extrabold text-xs text-blue-700 hover:text-blue-900 hover:underline cursor-pointer">
+              ${esc(r.woId)}
+            </button>
+          </td>
+          <td class="px-3.5 py-2.5 min-w-[160px]">
+            <button type="button" onclick="closeStageBottleneckDrilldown(); openProjectDetailModal('${escJsArg(r.prjKey)}')"
+              class="text-left group cursor-pointer">
+              <div class="font-mono text-[11px] font-extrabold text-slate-900 group-hover:text-blue-700">${esc(r.prjId)}</div>
+              <div class="text-xs text-slate-600 font-semibold truncate max-w-[220px]">${esc(r.projectName)}</div>
+            </button>
+          </td>
+          <td class="px-3.5 py-2.5 min-w-[160px]">
+            <div class="text-xs font-bold text-slate-800 truncate max-w-[220px]" title="${esc(r.itemSummary)}">${esc(r.itemSummary)}</div>
+            <div class="text-[11px] text-slate-500 truncate max-w-[220px]">${esc(r.customerName || r.workType || '—')}</div>
+          </td>
+          <td class="px-3.5 py-2.5 text-right whitespace-nowrap font-mono">
+            <div class="text-xs font-extrabold text-slate-900">${r.pcs} pcs</div>
+            <div class="text-[11px] font-semibold text-indigo-700">${r.sqm.toFixed(2)} m²</div>
+          </td>
+          <td class="px-3.5 py-2.5">
+            <div class="flex flex-wrap items-center gap-1">
+              ${r.stages.map(st => '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-extrabold border" style="background:' + meta.color + '14;border-color:' + meta.color + '44;color:' + meta.color + ';">' + esc(st === 'Completed' ? t('prj_bkt_completed') : tStage(st)) + '</span>').join('')}
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${r.woStatus === 'Confirmed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${esc(r.woStatus)}</span>
+            </div>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" class="py-10 text-center text-xs text-slate-400 font-semibold">No matching Work Orders in this stage.</td></tr>';
+
+      const mobileCardsHtml = rows.length > 0 ? rows.map(r => `
+        <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs">
+          <div class="flex items-start justify-between gap-2">
+            <button type="button" onclick="openWoFromStageDrilldown('${escJsArg(r.woId)}', '${escJsArg(r.prjKey)}')"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 font-mono font-extrabold text-xs text-blue-800 transition cursor-pointer">
+              <span>${esc(r.woId)}</span>
+              <span class="text-blue-500">↗</span>
+            </button>
+            <div class="text-right font-mono leading-tight">
+              <div class="text-xs font-extrabold text-slate-900">${r.pcs} pcs</div>
+              <div class="text-[11px] font-bold text-indigo-700">${r.sqm.toFixed(2)} m²</div>
+            </div>
+          </div>
+          <div class="text-xs">
+            <button type="button" onclick="closeStageBottleneckDrilldown(); openProjectDetailModal('${escJsArg(r.prjKey)}')"
+              class="text-left hover:underline cursor-pointer">
+              <span class="font-mono font-extrabold text-slate-900">${esc(r.prjId)}</span>
+              <span class="text-slate-400 mx-1">·</span>
+              <span class="font-semibold text-slate-700">${esc(r.projectName)}</span>
+            </button>
+          </div>
+          <div class="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span class="font-bold text-slate-800">${esc(r.itemSummary)}</span>
+            ${r.customerName ? ('<span class="text-slate-400">•</span><span>' + esc(r.customerName) + '</span>') : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-1 pt-1 border-t border-slate-100">
+            ${r.stages.map(st => '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-extrabold border" style="background:' + meta.color + '14;border-color:' + meta.color + '44;color:' + meta.color + ';">' + esc(st === 'Completed' ? t('prj_bkt_completed') : tStage(st)) + '</span>').join('')}
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${r.woStatus === 'Confirmed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${esc(r.woStatus)}</span>
+          </div>
+        </div>
+      `).join('') : '<div class="py-10 text-center text-xs text-slate-400 font-semibold">No matching Work Orders in this stage.</div>';
+
+      container.innerHTML = `
+        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/40" style="background:${meta.color}"></span>
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-sm sm:text-base leading-tight truncate">
+                ${esc(meta.label)} — <span class="font-mono text-cyan-300">${data.totalPcs} pcs</span>
+              </h3>
+              <p class="text-[11px] text-slate-300 font-semibold truncate">
+                ${rows.length} Work Order${rows.length === 1 ? '' : 's'} · ${data.totalSqm.toFixed(2)} m² · Click any WO No to inspect
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="closeStageBottleneckDrilldown()" aria-label="Close"
+            class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xl leading-none flex items-center justify-center shrink-0 transition cursor-pointer">×</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto bg-slate-50/70 p-3 sm:p-4">
+          <div class="hidden sm:block bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-2xs">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <th class="px-3.5 py-2.5">WO No</th>
+                  <th class="px-3.5 py-2.5">Project ID / Name</th>
+                  <th class="px-3.5 py-2.5">Item / Customer</th>
+                  <th class="px-3.5 py-2.5 text-right">Qty &amp; m²</th>
+                  <th class="px-3.5 py-2.5">Stage / Status</th>
+                </tr>
+              </thead>
+              <tbody>${desktopRowsHtml}</tbody>
+            </table>
+          </div>
+          <div class="sm:hidden space-y-2.5">${mobileCardsHtml}</div>
+        </div>
+
+        <div class="px-4 sm:px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="text-xs font-bold text-slate-600">
+            Total: <span class="font-mono font-extrabold text-slate-900">${data.totalPcs} pcs</span> · <span class="font-mono font-extrabold text-indigo-700">${data.totalSqm.toFixed(2)} m²</span> (${rows.length} WOs)
+          </div>
+          <button type="button" onclick="closeStageBottleneckDrilldown()"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer">
+            Close
+          </button>
         </div>
       `;
     }
@@ -13629,7 +13945,7 @@
             `}
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-3.5 space-y-2.5">
+          <div id="prj-sticky-filter-bar" class="prj-sticky-filter-bar sticky top-14 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/95 shadow-sm p-3 sm:p-3.5 space-y-2.5">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
               <div id="prj-search-box-wrap" class="relative flex-1 max-w-xl">
                 <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
