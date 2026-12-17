@@ -1616,9 +1616,28 @@
       if (window.google && window.google.script && window.google.script.run) return;
       var GAS_API_URL = "https://script.google.com/macros/s/AKfycbwS1hKOEs13hZMQQjy-HmKh-IDaMXqL_wqM_eRCNFJIPjWQUj7NFdfiuRVmabSJPyCvfw/exec";
       var TOKEN_KEY = "wo_erp_api_token_v1";
+      var SESSION_KEY = "wo_erp_auth_session_v1";
+      var NON_LOGOUT_ACTIONS = {
+        loginUser: true,
+        logoutUser: true,
+        getNextWoId: true,
+        saveUserLanguage: true,
+        submitStageAction: true,
+        submitStageTransfer: true,
+        transitionDetailStages: true
+      };
 
       function readStoredToken() {
-        try { return String(localStorage.getItem(TOKEN_KEY) || "").trim(); } catch (e) { return ""; }
+        try {
+          var direct = String(localStorage.getItem(TOKEN_KEY) || "").trim();
+          if (direct) return direct;
+          var rawSess = localStorage.getItem(SESSION_KEY);
+          if (rawSess) {
+            var parsed = JSON.parse(rawSess);
+            if (parsed && parsed.token) return String(parsed.token).trim();
+          }
+        } catch (e) {}
+        return "";
       }
       function saveStoredToken(tok) {
         try {
@@ -1635,6 +1654,11 @@
         if (Array.isArray(args) && args.length > 0) {
           if (args[0] && typeof args[0] === "object" && (args[0]._token || args[0].token)) {
             return String(args[0]._token || args[0].token).trim();
+          }
+          for (var i = 0; i < args.length; i++) {
+            if (typeof args[i] === "string" && args[i].indexOf("SES-") === 0) {
+              return args[i].trim();
+            }
           }
         }
         return "";
@@ -1685,14 +1709,19 @@
                       saveStoredToken(newTok);
                     }
                   }
-                  if ((envelope && envelope.authRequired) || (rpcResult && rpcResult.authRequired)) {
-                    clearStoredToken();
+                  var isTransient = Boolean((envelope && envelope.transient) || (rpcResult && rpcResult.transient));
+                  var isAuthReq = Boolean((envelope && envelope.authRequired === true) || (rpcResult && rpcResult.authRequired === true));
+                  if (isAuthReq && !isTransient && !NON_LOGOUT_ACTIONS[action]) {
+                    var curTok = readStoredToken();
+                    if (!curTok || curTok === token) clearStoredToken();
                   }
                   var finalPayload = (rpcResult !== undefined && rpcResult !== null)
                     ? rpcResult
                     : {
                         ok: Boolean(envelope && (envelope.success || envelope.ok)),
-                        authRequired: Boolean(envelope && envelope.authRequired),
+                        authRequired: isAuthReq,
+                        transient: isTransient,
+                        errorCode: (envelope && envelope.errorCode) || "",
                         forbidden: Boolean(envelope && envelope.forbidden),
                         message: (envelope && (envelope.message || envelope.error)) || "Request failed."
                       };
@@ -3914,7 +3943,7 @@
       if (APP.form && (APP.form.isEdit || APP.form.woIdManual)) return;
       const reqId = ++_nextWoPreviewReqSeq;
       const targetYm = getPhnomPenhYm(targetDate || (APP.form && APP.form.WO_Date) || '');
-      runServer('getNextWoId', targetDate || (APP.form && APP.form.WO_Date) || '').then(res => {
+      runServer('getNextWoId', APP.auth.token, targetDate || (APP.form && APP.form.WO_Date) || '').then(res => {
         if (reqId !== _nextWoPreviewReqSeq) return;
         if (!res || !res.ok || !WO_ID_FORMAT_REGEX.test(String(res.nextWoId || ''))) return;
         const srvId = String(res.nextWoId).trim().toUpperCase();
@@ -4015,9 +4044,11 @@
       try {
         if (cleanTok && user) {
           localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ token: cleanTok, user: user, expiresAt: expMs }));
+          localStorage.setItem('wo_erp_api_token_v1', cleanTok);
           localStorage.removeItem('wo_mes_token');
         } else {
           localStorage.removeItem(SESSION_STORAGE_KEY);
+          localStorage.removeItem('wo_erp_api_token_v1');
           localStorage.removeItem('wo_mes_token');
         }
       } catch (e) {}
@@ -4026,6 +4057,7 @@
     function clearSavedSession() {
       try {
         localStorage.removeItem(SESSION_STORAGE_KEY);
+        localStorage.removeItem('wo_erp_api_token_v1');
         localStorage.removeItem('wo_mes_token');
       } catch (e) {}
     }
@@ -4944,6 +4976,8 @@
     const POSITIONAL_TOKEN_RPCS = {
       getDashboardData: 0,
       getNextWoId: 0,
+      saveUserLanguage: 0,
+      changeOwnPassword: 0,
       exportCsvCheck: 0,
       confirmWorkOrder: 1,
       reopenWorkOrder: 1,
@@ -4970,6 +5004,7 @@
         }
         const callArgs = args.slice();
         const tok = (APP.auth && APP.auth.token) || '';
+        const sentTok = tok;
         if (OBJECT_TOKEN_RPCS.has(fnName) && callArgs[0] && typeof callArgs[0] === 'object') {
           callArgs[0] = Object.assign({}, callArgs[0], { _token: callArgs[0]._token || tok });
         } else if (Object.prototype.hasOwnProperty.call(POSITIONAL_TOKEN_RPCS, fnName)) {
@@ -4979,12 +5014,23 @@
         }
         google.script.run
           .withSuccessHandler(res => {
-            // Never log out during Log Done / Handover Next / background sync actions
-            const NON_LOGOUT_RPCS = new Set(['loginUser', 'submitStageAction', 'submitStageTransfer', 'transitionDetailStages']);
+            // Never log out during Log Done / Handover Next / background preview or preference actions
+            const NON_LOGOUT_RPCS = new Set([
+              'loginUser',
+              'logoutUser',
+              'getNextWoId',
+              'saveUserLanguage',
+              'submitStageAction',
+              'submitStageTransfer',
+              'transitionDetailStages'
+            ]);
+            const currentTok = (APP.auth && APP.auth.token) || '';
+            const sameActiveSession = Boolean(sentTok && currentTok && sentTok === currentTok);
             const isExplicitAuthExpired = Boolean(
               res &&
               res.authRequired === true &&
               !res.transient &&
+              sameActiveSession &&
               !NON_LOGOUT_RPCS.has(fnName) &&
               isDeviceOnline()
             );
@@ -5077,7 +5123,7 @@
       setConnectionStatus('syncing');
       try {
         const res = await runServer('getDashboardData', APP.auth.token);
-        if (res && res.authRequired) {
+        if (res && res.authRequired && !res.transient) {
           return;
         }
         if (!res || !res.ok) throw new Error((res && res.message) || 'Backend returned empty response.');
