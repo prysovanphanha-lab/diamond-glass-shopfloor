@@ -515,7 +515,6 @@
       }
     }
   </style>
-
   <style id="styles-mobile">
     /* Pro Shop-Floor Mobile UI (scoped strictly to html[data-ui-mode="mobile"]) */
     html[data-ui-mode="mobile"] body {
@@ -753,7 +752,6 @@
       flex: 1 1 auto;
     }
   </style>
-
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
@@ -1108,7 +1106,6 @@
       </nav>
     </div>
   </div>
-
   </template>
   <template id="tpl-mobile-ui">
   <!-- Pro Shop-Floor Mobile UI Shell (Large Touch Targets + Slide Drawer + Thumb Bottom Nav) -->
@@ -1292,7 +1289,6 @@
       </nav>
     </div>
   </div>
-
   </template>
   <script>
     (function mountResponsiveUiShell() {
@@ -1575,7 +1571,6 @@
     })();
   </script>
 
-
   <!-- Standalone GitHub Pages Drop-in google.script.run Polyfill / Fetch Adapter -->
   <script>
     (function initGasFetchPolyfill() {
@@ -1704,7 +1699,7 @@
       tab: 'create-wo',
       activeStage: '1-Frame Cutting',
       spreadsheetUrl: '',
-      nextWoId: 'WO-0001',
+      nextWoId: '',
       masterStages: [],
       masterProductTypes: [],
       masterItems: [],
@@ -1761,7 +1756,7 @@
       formNotesOpen: true,
       routeDropdownOpen: false,
       printLineQrs: true,
-      formErrors: { workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} },
+      formErrors: { woId: false, workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} },
       woModal: { open: false, woId: '', focusDetailId: '', focusFromStage: '', search: '', showHistory: false },
       quickPopup: { open: false, woId: '', detailId: '', fromStage: '' },
       lineRouteModal: { open: false, lineIdx: -1, stages: [] },
@@ -1933,7 +1928,7 @@
         hide_scanner: 'Hide Scanner',
         filter: 'Filter',
         scan_title: 'Scan WO Barcode or Line-Item QR',
-        scan_sub: 'Scan WO Barcode (WO-0001) or Line QR (WO-0001|DTL-0001) to log output or handover instantly',
+        scan_sub: 'Scan WO Barcode (WO26120001) or Line QR (WO26120001|DTL-0001) to log output or handover instantly',
         scan_badge: 'Batch & Direct QR',
         open_wo: '🔍 Open WO',
         camera_scan: '📷 Camera Scan',
@@ -2032,7 +2027,7 @@
         scan_line_qr: '📷 Scan Line QR',
         stop_scanning: '⏹ Stop Camera',
         scan_first_hint: 'Point camera at any Line QR or WO Barcode',
-        manual_code_ph: 'Enter WO-0001 or WO-0001|DTL-0001...',
+        manual_code_ph: 'Enter WO26120001 or WO26120001|DTL-0001...',
         show_wo_list: '📋 Show WO List ({n})',
         hide_wo_list: '▲ Hide WO List ({n})',
         more_options: 'Stage / Remark',
@@ -2465,7 +2460,7 @@
         hide_scanner: 'លាក់ម៉ាស៊ីនស្កេន',
         filter: 'តម្រង',
         scan_title: 'ស្កេនបាកូដ WO ឬ QR ជួរទំនិញ',
-        scan_sub: 'ស្កេនបាកូដ WO (WO-0001) ឬ QR ជួរទំនិញ (WO-0001|DTL-0001) ដើម្បីកត់ត្រា ឬបញ្ជូនភ្លាមៗ',
+        scan_sub: 'ស្កេនបាកូដ WO (WO26120001) ឬ QR ជួរទំនិញ (WO26120001|DTL-0001) ដើម្បីកត់ត្រា ឬបញ្ជូនភ្លាមៗ',
         scan_badge: 'បាច់ និង QR ផ្ទាល់',
         open_wo: '🔍 បើក WO',
         camera_scan: '📷 ស្កេនកាមេរ៉ា',
@@ -2564,7 +2559,7 @@
         scan_line_qr: '📷 ស្កេន QR ទំនិញ',
         stop_scanning: '⏹ បិទកាមេរ៉ា',
         scan_first_hint: 'តម្រង់កាមេរ៉ាទៅ QR ជួរទំនិញ ឬបាកូដ WO',
-        manual_code_ph: 'ឬវាយកូដ WO-0001|DTL-0001...',
+        manual_code_ph: 'ឬវាយកូដ WO26120001|DTL-0001...',
         show_wo_list: '📋 បង្ហាញបញ្ជី WO ({n})',
         hide_wo_list: '▲ លាក់បញ្ជី WO ({n})',
         more_options: 'ដំណាក់កាល / កំណត់ចំណាំ',
@@ -2997,7 +2992,7 @@
         hide_scanner: '隐藏扫码器',
         filter: '筛选',
         scan_title: '扫描工单条码或明细二维码',
-        scan_sub: '扫描工单条码 (WO-0001) 或明细二维码 (WO-0001|DTL-0001) 立即报工或交接',
+        scan_sub: '扫描工单条码 (WO26120001) 或明细二维码 (WO26120001|DTL-0001) 立即报工或交接',
         scan_badge: '批量与单件扫码',
         open_wo: '🔍 打开工单',
         camera_scan: '📷 摄像头扫码',
@@ -3096,7 +3091,7 @@
         scan_line_qr: '📷 扫描明细二维码',
         stop_scanning: '⏹ 停止扫码',
         scan_first_hint: '将摄像头对准明细二维码或工单条码',
-        manual_code_ph: '或输入编码 WO-0001|DTL-0001...',
+        manual_code_ph: '或输入编码 WO26120001|DTL-0001...',
         show_wo_list: '📋 显示工单列表 ({n})',
         hide_wo_list: '▲ 隐藏工单列表 ({n})',
         more_options: '工序 / 备注',
@@ -3826,29 +3821,87 @@
       }).join(' ');
     }
 
+    const WO_ID_FORMAT_REGEX = /^WO\d{8}$/;
+    const WO_ID_PARTS_REGEX = /^WO(\d{4})(\d{4})$/;
+
     function todayYmd() {
-      const d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Phnom_Penh',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(new Date());
+        const y = (parts.find(p => p.type === 'year') || {}).value || '';
+        const m = (parts.find(p => p.type === 'month') || {}).value || '';
+        const d = (parts.find(p => p.type === 'day') || {}).value || '';
+        if (y.length === 4 && m.length === 2 && d.length === 2) return y + '-' + m + '-' + d;
+      } catch (e) {}
+      const utc7 = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      return utc7.getUTCFullYear() + '-' + String(utc7.getUTCMonth() + 1).padStart(2, '0') + '-' + String(utc7.getUTCDate()).padStart(2, '0');
     }
 
-    function computeNextSequentialWoId() {
-      let maxNum = 0;
-      const checkId = (id) => {
-        const m = String(id || '').match(/(\d+)$/);
-        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
-      };
-      (APP.workOrders || []).forEach(w => checkId(w.WO_ID));
-      if (maxNum > 0) {
-        return 'WO-' + String(maxNum + 1).padStart(4, '0');
+    function getPhnomPenhYm(dateStr) {
+      const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-\d{2}$/);
+      if (m) return m[1].slice(-2) + m[2];
+      const ymd = todayYmd();
+      return ymd.slice(2, 4) + ymd.slice(5, 7);
+    }
+
+    function computeNextSequentialWoId(targetDate) {
+      const ym = getPhnomPenhYm(targetDate);
+      let maxSeq = 0;
+      (APP.workOrders || []).forEach(w => {
+        const m = String(w && w.WO_ID || '').trim().toUpperCase().match(WO_ID_PARTS_REGEX);
+        if (m && m[1] === ym) {
+          const seq = parseInt(m[2], 10);
+          if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+        }
+      });
+      const srvM = String(APP.nextWoId || '').trim().toUpperCase().match(WO_ID_PARTS_REGEX);
+      if (srvM && srvM[1] === ym) {
+        const srvSeq = parseInt(srvM[2], 10);
+        if (!isNaN(srvSeq) && srvSeq > maxSeq + 1) {
+          return 'WO' + ym + String(srvSeq).padStart(4, '0');
+        }
       }
-      return APP.nextWoId || 'WO-0001';
+      return 'WO' + ym + String(maxSeq + 1).padStart(4, '0');
+    }
+
+    let _nextWoPreviewReqSeq = 0;
+    function refreshNextWoIdPreview(targetDate) {
+      if (!isUserLoggedIn() || !navigator.onLine) return;
+      if (APP.form && (APP.form.isEdit || APP.form.woIdManual)) return;
+      const reqId = ++_nextWoPreviewReqSeq;
+      const targetYm = getPhnomPenhYm(targetDate || (APP.form && APP.form.WO_Date) || '');
+      runServer('getNextWoId', targetDate || (APP.form && APP.form.WO_Date) || '').then(res => {
+        if (reqId !== _nextWoPreviewReqSeq) return;
+        if (!res || !res.ok || !WO_ID_FORMAT_REGEX.test(String(res.nextWoId || ''))) return;
+        const srvId = String(res.nextWoId).trim().toUpperCase();
+        if (targetYm === getPhnomPenhYm()) {
+          APP.nextWoId = srvId;
+        }
+        if (APP.form && !APP.form.isEdit && !APP.form.woIdManual) {
+          const formYm = getPhnomPenhYm(APP.form.WO_Date);
+          if (formYm === targetYm && APP.form.WO_ID !== srvId) {
+            APP.form.WO_ID = srvId;
+            const inp = document.getElementById('hdr-wo-id');
+            if (inp && document.activeElement !== inp) {
+              inp.value = srvId;
+              updateWoIdInlineHint(srvId);
+            }
+          }
+        }
+      }).catch(() => {});
     }
 
     function createBlankForm() {
+      const today = todayYmd();
       return {
         isEdit: false,
-        WO_ID: computeNextSequentialWoId(),
-        WO_Date: todayYmd(),
+        woIdManual: false,
+        WO_ID: computeNextSequentialWoId(today),
+        WO_Date: today,
         Order_Type: '',
         Work_Type: '',
         PRJ_ID: '',
@@ -3857,7 +3910,7 @@
         Phone: '',
         PO_No: '',
         PO_Date: '',
-        Date_Start: todayYmd(),
+        Date_Start: today,
         Date_Close: '',
         Ship_To: '',
         Default_Block: '',
@@ -4845,6 +4898,7 @@
 
     const POSITIONAL_TOKEN_RPCS = {
       getDashboardData: 0,
+      getNextWoId: 0,
       exportCsvCheck: 0,
       confirmWorkOrder: 1,
       reopenWorkOrder: 1,
@@ -4996,7 +5050,9 @@
           hideLoginScreen();
         }
         APP.spreadsheetUrl = res.spreadsheetUrl || '';
-        APP.nextWoId = res.nextWoId || 'WO-0001';
+        APP.nextWoId = (res.nextWoId && WO_ID_FORMAT_REGEX.test(String(res.nextWoId).trim().toUpperCase()))
+          ? String(res.nextWoId).trim().toUpperCase()
+          : '';
         APP.masterStages = Array.isArray(res.masterStages) ? res.masterStages : [];
         APP.masterProductTypes = Array.isArray(res.masterProductTypes) ? res.masterProductTypes : [];
         APP.masterItems = res.masterItems || [];
@@ -5037,8 +5093,10 @@
 
         if (keepCurrentWoId) {
           loadWoIntoForm(keepCurrentWoId, true);
-        } else if (!APP.form || !APP.form.isEdit) {
-          APP.form.WO_ID = APP.nextWoId;
+        } else if (!APP.form) {
+          APP.form = createBlankForm();
+        } else if (!APP.form.isEdit && !APP.form.woIdManual) {
+          APP.form.WO_ID = computeNextSequentialWoId(APP.form.WO_Date);
         }
 
         renderApp();
@@ -5089,6 +5147,16 @@
       APP.routeDropdownOpen = false;
       APP.tab = tab;
       APP.selectedDetails.clear();
+      if (tab === 'create-wo') {
+        if (!APP.form) {
+          APP.form = createBlankForm();
+        } else if (!APP.form.isEdit && !APP.form.woIdManual) {
+          APP.form.WO_ID = computeNextSequentialWoId(APP.form.WO_Date);
+        }
+        if (!APP.form.isEdit && !APP.form.woIdManual) {
+          refreshNextWoIdPreview(APP.form.WO_Date);
+        }
+      }
       renderApp();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -5183,7 +5251,7 @@
         const snapshot = {
           ts: Date.now(),
           spreadsheetUrl: APP.spreadsheetUrl || '',
-          nextWoId: APP.nextWoId || 'WO-0001',
+          nextWoId: APP.nextWoId || computeNextSequentialWoId(),
           masterStages: APP.masterStages || [],
           masterProductTypes: APP.masterProductTypes || [],
           masterItems: APP.masterItems || [],
@@ -5784,7 +5852,7 @@
     }
 
     function clearFormErrors() {
-      APP.formErrors = { workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
+      APP.formErrors = { woId: false, workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
     }
 
     function renderHeaderRouteDropdownHtml() {
@@ -6129,7 +6197,7 @@
       const isConfirmed = f.Status === 'Confirmed';
       const isLocked = isCurrentFormLocked();
       const dis = isLocked ? 'disabled' : '';
-      const errs = APP.formErrors || { workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
+      const errs = APP.formErrors || { woId: false, workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
       const errRing = 'border-rose-500 bg-rose-50 ring-2 ring-rose-200';
 
       const savedWoOpts = APP.workOrders.map(w =>
@@ -6286,12 +6354,29 @@
             <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
                 <div>
-                  <label class="erp-label">${esc(t('lbl_wo_no'))}</label>
-                  <input type="text" value="${esc(f.WO_ID)}" readonly class="erp-input font-mono font-extrabold text-blue-900 bg-blue-50/60 border-blue-200">
+                  <div class="flex items-center justify-between gap-1">
+                    <label for="hdr-wo-id" class="erp-label">${esc(t('lbl_wo_no'))}</label>
+                    ${(!f.isEdit && !isLocked) ? `
+                      <button type="button" onclick="resetWoIdToAuto()" title="Reset to next auto-generated WVO No"
+                        class="text-[10px] font-extrabold text-blue-600 hover:text-blue-800 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 transition">
+                        ↻ Auto
+                      </button>
+                    ` : ''}
+                  </div>
+                  <input id="hdr-wo-id" type="text" value="${esc(f.WO_ID)}" maxlength="10" autocomplete="off" spellcheck="false"
+                    ${(f.isEdit || isLocked) ? 'readonly' : ''}
+                    placeholder="${esc(computeNextSequentialWoId(f.WO_Date))}"
+                    oninput="onWoIdInput(this)" onblur="onWoIdBlur(this)"
+                    class="erp-input font-mono font-extrabold uppercase ${(f.isEdit || isLocked) ? 'text-blue-900 bg-blue-50/60 border-blue-200' : 'text-blue-900 bg-white border-blue-300 focus:border-blue-500'} ${errs.woId ? errRing : ''}">
+                  ${(!f.isEdit && !isLocked) ? `
+                    <div id="hdr-wo-id-hint" class="text-[10px] mt-0.5 font-semibold ${errs.woId ? 'text-rose-600' : 'text-slate-400'}">
+                      ${errs.woId ? ('Format: WOYYMM#### (e.g. ' + esc(computeNextSequentialWoId(f.WO_Date)) + ')') : ('Auto: ' + esc(computeNextSequentialWoId(f.WO_Date)) + ' · Editable')}
+                    </div>
+                  ` : ''}
                 </div>
                 <div>
                   <label class="erp-label">${esc(t('lbl_wo_date'))}</label>
-                  <input type="date" value="${esc(f.WO_Date)}" ${dis} onchange="APP.form.WO_Date = this.value" class="erp-input font-semibold">
+                  <input type="date" value="${esc(f.WO_Date)}" ${dis} onchange="onWoDateChange(this.value)" class="erp-input font-semibold">
                 </div>
                 <div>
                   <label class="erp-label">${esc(t('lbl_product_type'))}</label>
@@ -6571,6 +6656,84 @@
       updateFormRouteSelectorOnly();
     }
 
+    function updateWoIdInlineHint(rawVal) {
+      const inp = document.getElementById('hdr-wo-id');
+      const hint = document.getElementById('hdr-wo-id-hint');
+      if (!inp || !APP.form || APP.form.isEdit) return;
+      const val = String(rawVal != null ? rawVal : inp.value || '').trim().toUpperCase();
+      const autoId = computeNextSequentialWoId(APP.form.WO_Date);
+      const isValidFormat = WO_ID_FORMAT_REGEX.test(val);
+      const isDup = isValidFormat && (APP.workOrders || []).some(w => String(w.WO_ID || '').trim().toUpperCase() === val);
+      const hasErr = !isValidFormat || (APP.form.woIdManual && isDup);
+      if (APP.formErrors) APP.formErrors.woId = hasErr;
+      if (hasErr) {
+        inp.classList.add('border-rose-500', 'bg-rose-50', 'ring-2', 'ring-rose-200');
+      } else {
+        inp.classList.remove('border-rose-500', 'bg-rose-50', 'ring-2', 'ring-rose-200');
+      }
+      if (hint) {
+        hint.className = 'text-[10px] mt-0.5 font-semibold ' + (hasErr ? 'text-rose-600' : 'text-slate-400');
+        if (!isValidFormat) {
+          hint.textContent = 'Format: WOYYMM#### (e.g. ' + autoId + ')';
+        } else if (APP.form.woIdManual && isDup) {
+          hint.textContent = val + ' already exists — click Auto (' + autoId + ')';
+        } else if (APP.form.woIdManual) {
+          hint.textContent = 'Manual WVO No · Valid (Auto: ' + autoId + ')';
+        } else {
+          hint.textContent = 'Auto: ' + autoId + ' · Editable';
+        }
+      }
+    }
+
+    function onWoIdInput(el) {
+      if (isCurrentFormLocked() || !APP.form || APP.form.isEdit) return;
+      const clean = String(el.value || '').toUpperCase().replace(/\s+/g, '');
+      if (el.value !== clean) el.value = clean;
+      APP.form.WO_ID = clean;
+      const autoId = computeNextSequentialWoId(APP.form.WO_Date);
+      APP.form.woIdManual = Boolean(clean && clean !== autoId);
+      updateWoIdInlineHint(clean);
+    }
+
+    function onWoIdBlur(el) {
+      if (isCurrentFormLocked() || !APP.form || APP.form.isEdit) return;
+      const clean = String(el.value || '').trim().toUpperCase();
+      if (!clean) {
+        resetWoIdToAuto();
+        return;
+      }
+      APP.form.WO_ID = clean;
+      el.value = clean;
+      const autoId = computeNextSequentialWoId(APP.form.WO_Date);
+      APP.form.woIdManual = (clean !== autoId);
+      updateWoIdInlineHint(clean);
+    }
+
+    function resetWoIdToAuto() {
+      if (isCurrentFormLocked() || !APP.form || APP.form.isEdit) return;
+      const autoId = computeNextSequentialWoId(APP.form.WO_Date);
+      APP.form.WO_ID = autoId;
+      APP.form.woIdManual = false;
+      if (APP.formErrors) APP.formErrors.woId = false;
+      const inp = document.getElementById('hdr-wo-id');
+      if (inp) inp.value = autoId;
+      updateWoIdInlineHint(autoId);
+      refreshNextWoIdPreview(APP.form.WO_Date);
+    }
+
+    function onWoDateChange(val) {
+      if (isCurrentFormLocked() || !APP.form) return;
+      APP.form.WO_Date = val;
+      if (!APP.form.isEdit && !APP.form.woIdManual) {
+        const autoId = computeNextSequentialWoId(val);
+        APP.form.WO_ID = autoId;
+        const inp = document.getElementById('hdr-wo-id');
+        if (inp) inp.value = autoId;
+        updateWoIdInlineHint(autoId);
+        refreshNextWoIdPreview(val);
+      }
+    }
+
     function onOrderTypeChange(val) {
       if (isCurrentFormLocked()) return;
       const clean = String(val || '').trim();
@@ -6755,6 +6918,7 @@
       APP.tab = 'create-wo';
       APP.selectedDetails.clear();
       renderApp();
+      refreshNextWoIdPreview(APP.form.WO_Date);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (!silent) showToast('Started new Work Order (' + APP.form.WO_ID + ').', 'success');
     }
@@ -6829,8 +6993,20 @@
 
     function validateCreateWoForm() {
       const f = APP.form;
-      const errors = { workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
+      const errors = { woId: false, workType: false, orderType: false, stages: false, project: false, dateClose: false, lines: {} };
       const msgs = [];
+
+      if (!f.isEdit) {
+        const cleanWoId = String(f.WO_ID || '').trim().toUpperCase();
+        f.WO_ID = cleanWoId;
+        if (!WO_ID_FORMAT_REGEX.test(cleanWoId)) {
+          errors.woId = true;
+          msgs.push('Invalid WVO No "' + (cleanWoId || '') + '". Must match WOYYMM#### (e.g. ' + computeNextSequentialWoId(f.WO_Date) + ').');
+        } else if (f.woIdManual && (APP.workOrders || []).some(w => String(w.WO_ID || '').trim().toUpperCase() === cleanWoId)) {
+          errors.woId = true;
+          msgs.push('WVO No ' + cleanWoId + ' already exists. Enter a unique ID or click Auto.');
+        }
+      }
 
       if (!String(f.Work_Type || '').trim()) {
         errors.workType = true;
@@ -6939,18 +7115,22 @@
         if (!res || !res.ok) throw new Error((res && res.message) || 'Save failed.');
 
         const savedWoId = res.WO_ID;
+        if (res.nextWoId && WO_ID_FORMAT_REGEX.test(String(res.nextWoId))) {
+          APP.nextWoId = String(res.nextWoId).trim().toUpperCase();
+        }
+        const reassignNote = res.reassignedFrom ? (' (auto-adjusted from ' + res.reassignedFrom + ')') : '';
         if (shouldReset) {
           await loadData(false);
           newWorkOrder(true);
           showToast(
-            (alsoConfirm ? '✅ Confirmed ' : '💾 Saved ') + savedWoId + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(2) + ' m²) · Ready for ' + APP.form.WO_ID,
+            (alsoConfirm ? '✅ Confirmed ' : '💾 Saved ') + savedWoId + reassignNote + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(2) + ' m²) · Ready for ' + APP.form.WO_ID,
             'success',
             { label: '🖨️ Print ' + savedWoId, onClick: () => printWoById(savedWoId) }
           );
         } else {
           await loadData(false, savedWoId);
           showToast(
-            '💾 Saved Draft ' + savedWoId + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(4) + ' m²).',
+            '💾 Saved Draft ' + savedWoId + reassignNote + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(4) + ' m²).',
             'success'
           );
         }
@@ -7155,15 +7335,18 @@
       APP.routeDropdownOpen = false;
       const f = APP.form;
       const cloned = JSON.parse(JSON.stringify(f));
+      const today = todayYmd();
       cloned.isEdit = false;
-      cloned.WO_ID = computeNextSequentialWoId();
-      cloned.WO_Date = todayYmd();
-      cloned.Date_Start = todayYmd();
+      cloned.woIdManual = false;
+      cloned.WO_Date = today;
+      cloned.WO_ID = computeNextSequentialWoId(today);
+      cloned.Date_Start = today;
       cloned.Status = 'Draft';
       cloned.lines.forEach(ln => { ln.Detail_ID = ''; });
       clearFormErrors();
       APP.form = cloned;
       renderApp();
+      refreshNextWoIdPreview(today);
       showToast('Copied order into new editable Draft (' + APP.form.WO_ID + '). Click Save or Confirm to create.', 'success');
     }
 
@@ -7591,7 +7774,7 @@
       const showLineQrs = APP.printLineQrs !== false;
       const rowsHtml = f.lines.map((ln, i) => {
         const lineKey = ln.Detail_ID || ('SEQ-' + (i + 1));
-        const qrPayload = (f.WO_ID || 'WO-0001') + '|' + lineKey;
+        const qrPayload = (f.WO_ID || computeNextSequentialWoId()) + '|' + lineKey;
         const qrDataUrl = showLineQrs ? buildQrDataUrl(qrPayload, 56) : '';
         const qrCellHtml = qrDataUrl
           ? '<img src="' + qrDataUrl + '" alt="QR" style="width:46px;height:46px;display:block;margin:0 auto;"><div style="font-size:7.5px;font-family:monospace;color:#334155;margin-top:1px;">' + esc(lineKey) + '</div>'
@@ -7715,7 +7898,7 @@
       const svg = document.getElementById('print-wo-barcode');
       if (svg && typeof JsBarcode !== 'undefined') {
         try {
-          JsBarcode(svg, f.WO_ID || 'WO-0001', {
+          JsBarcode(svg, f.WO_ID || computeNextSequentialWoId(), {
             format: 'CODE128',
             width: 1.7,
             height: 44,
@@ -7923,7 +8106,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <input id="wo-scan-input" type="text" autocomplete="off"
                 onkeydown="if(event.key==='Enter'){ event.preventDefault(); openWoTransferByCode(this.value); }"
-                placeholder="WO-0001 or WO-0001|DTL-0001..."
+                placeholder="WO26120001 or WO26120001|DTL-0001..."
                 class="w-64 min-h-[44px] px-3.5 py-2 rounded-xl bg-white text-slate-900 font-mono font-extrabold text-sm outline-none border-2 border-cyan-400/70 focus:border-cyan-300 shadow-inner uppercase">
               <button type="button" onclick="openWoTransferByCode((document.getElementById('wo-scan-input') || {}).value || '')"
                 class="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold shadow transition whitespace-nowrap">
@@ -7986,7 +8169,7 @@
           <div id="mobile-scan-toolbar" class="md:hidden flex items-center gap-1.5 mt-2.5">
             <input id="wo-scan-input-mobile" type="text" autocomplete="off"
               onkeydown="if(event.key==='Enter'){ event.preventDefault(); openWoTransferByCode(this.value); }"
-              placeholder="WO-0001 | DTL-0001"
+              placeholder="WO26120001 | DTL-0001"
               class="flex-1 min-w-0 min-h-[42px] px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 font-mono font-extrabold text-xs outline-none border border-slate-300 focus:border-cyan-400 uppercase">
             <button type="button" onclick="openWoTransferByCode((document.getElementById('wo-scan-input-mobile') || {}).value || '')"
               class="min-h-[42px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow shrink-0 transition">
@@ -8888,7 +9071,7 @@
 
     function openWoTransferByCode(rawCode) {
       const code = String(rawCode || '').trim().toUpperCase();
-      if (!code) return showToast('Enter or scan a Work Order barcode (WO-0001) or Line QR (WO-0001|DTL-0001).', 'warn');
+      if (!code) return showToast('Enter or scan a Work Order barcode (WO26120001) or Line QR (WO26120001|DTL-0001).', 'warn');
 
       if (code.indexOf('|') !== -1) {
         const parts = code.split('|');
