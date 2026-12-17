@@ -1828,7 +1828,7 @@
       woModal: { open: false, woId: '', focusDetailId: '', focusFromStage: '', search: '', showHistory: false },
       quickPopup: { open: false, woId: '', detailId: '', fromStage: '' },
       lineRouteModal: { open: false, lineIdx: -1, stages: [] },
-      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', chartMetric: 'pcs', detailModalOpen: false, detailPrjKey: '', stageDrilldownOpen: false, stageDrilldownBucket: '', searchOpen: false, highlightPrjKey: '' },
+      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', sortBy: 'soonest_due', chartMetric: 'pcs', detailModalOpen: false, detailPrjKey: '', stageDrilldownOpen: false, stageDrilldownBucket: '', stageDrilldownPrjKey: '', searchOpen: false, highlightPrjKey: '' },
       siteMatrix: { open: false, prjKey: '', mode: 'site', groupBy: 'block', reportDate: '', signatures: null },
       confirmModal: { open: false, resolve: null },
       camera: { running: false, engine: '', stream: null, rafId: null, zxingReader: null, cropCanvas: null, permissionDenied: false, torchSupported: false, torchOn: false, statusText: '', lastText: '', lastTime: 0 },
@@ -11785,6 +11785,35 @@
       setTimeout(() => window.print(), 150);
     }
 
+    function addDaysYmd(ymd, days) {
+      const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Math.round(Number(days) || 0)));
+      return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+    }
+
+    function formatTsToPhnomPenhYmd(rawTs) {
+      const s = String(rawTs || '').trim();
+      if (!s) return '';
+      const direct = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      const parsed = Date.parse(s);
+      if (!isNaN(parsed)) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Phnom_Penh',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).formatToParts(new Date(parsed));
+          const y = (parts.find(p => p.type === 'year') || {}).value || '';
+          const mo = (parts.find(p => p.type === 'month') || {}).value || '';
+          const d = (parts.find(p => p.type === 'day') || {}).value || '';
+          if (y.length === 4 && mo.length === 2 && d.length === 2) return y + '-' + mo + '-' + d;
+        } catch (e) {}
+      }
+      return direct ? direct[1] : '';
+    }
+
     function computeProjectProgressRows(sourceWos) {
       const wos = Array.isArray(sourceWos) ? sourceWos : (APP.workOrders || []);
       const activeStages = getActiveStages();
@@ -11831,6 +11860,7 @@
             completedWoCount: 0,
             startDate: '',
             latestCloseDate: '',
+            latestActualCloseDate: '',
             daysElapsed: 0,
             isOverdue: false,
             hasUrgent: false,
@@ -11905,6 +11935,10 @@
             }
             rec.doneItemMap[dKey].qty += doneQ;
             rec.doneItemMap[dKey].sqm = round4(rec.doneItemMap[dKey].sqm + doneSqm);
+            const updYmd = formatTsToPhnomPenhYmd(d.Last_Updated_At);
+            if (updYmd && (!rec.latestActualCloseDate || updYmd > rec.latestActualCloseDate)) {
+              rec.latestActualCloseDate = updYmd;
+            }
           }
 
           const bals = getDetailStageBalances(d);
@@ -12100,6 +12134,60 @@
           ...activeStageTerms
         ].map(v => normalizeSearchCompact(v)).filter(Boolean);
 
+        const actualCloseDate = isCompleted ? (rec.latestActualCloseDate || rec.latestCloseDate || '') : '';
+        const completedOnTime = Boolean(isCompleted && (!rec.latestCloseDate || !actualCloseDate || actualCloseDate <= rec.latestCloseDate));
+        const daysToTarget = rec.latestCloseDate ? diffDaysYmd(today, rec.latestCloseDate) : null;
+
+        let etaDate = '';
+        let etaLabel = '';
+        let etaExceedsTarget = false;
+        if (!isCompleted && rec.remainingQty > 0) {
+          if (rec.daysElapsed >= 1 && rec.completedQty > 0) {
+            const pacePerDay = rec.completedQty / rec.daysElapsed;
+            const estRemDays = Math.max(1, Math.ceil(rec.remainingQty / pacePerDay));
+            etaDate = addDaysYmd(today, estRemDays);
+            etaLabel = 'Est. ' + etaDate;
+            etaExceedsTarget = Boolean(rec.latestCloseDate && etaDate > rec.latestCloseDate);
+          } else {
+            etaLabel = 'Est. Insufficient history';
+          }
+        }
+
+        const effectiveOverdue = !isCompleted && Boolean((daysToTarget !== null && daysToTarget < 0) || rec.isOverdue);
+        const isAtRisk = !isCompleted && !effectiveOverdue && Boolean((daysToTarget !== null && daysToTarget >= 0 && daysToTarget <= 7) || etaExceedsTarget);
+        const isOnTrack = !isCompleted && !effectiveOverdue && !isAtRisk;
+        const healthStatus = isCompleted
+          ? 'completed'
+          : (effectiveOverdue ? 'overdue' : (isAtRisk ? 'at_risk' : 'on_track'));
+
+        let daysStatusText = '';
+        if (isCompleted) {
+          daysStatusText = actualCloseDate ? ('✓ Completed (' + actualCloseDate + ')') : '✓ Completed';
+        } else if (daysToTarget === null) {
+          daysStatusText = 'No target date';
+        } else if (daysToTarget < 0) {
+          const ovd = Math.abs(daysToTarget);
+          daysStatusText = 'Overdue by ' + ovd + ' day' + (ovd === 1 ? '' : 's');
+        } else if (daysToTarget === 0) {
+          daysStatusText = 'Due today';
+        } else {
+          daysStatusText = 'Due in ' + daysToTarget + ' day' + (daysToTarget === 1 ? '' : 's');
+        }
+
+        let bottleneck = null;
+        if (!isCompleted && stageBreakdown.length > 0) {
+          const topSt = stageBreakdown.slice().sort((a, b) => (b.pcs - a.pcs) || (b.sqm - a.sqm))[0];
+          if (topSt && topSt.pcs > 0) {
+            bottleneck = {
+              stageCode: topSt.stageCode,
+              bucketId: classifyStageBucketKey(topSt.stageCode),
+              label: tStage(topSt.stageCode),
+              pcs: topSt.pcs,
+              sqm: round4(topSt.sqm || 0)
+            };
+          }
+        }
+
         return {
           key: rec.key,
           prjId: rec.prjId,
@@ -12118,8 +12206,19 @@
           completedWoCount: rec.completedWoCount,
           startDate: rec.startDate,
           latestCloseDate: rec.latestCloseDate,
+          actualCloseDate: actualCloseDate,
+          completedOnTime: completedOnTime,
           daysElapsed: rec.daysElapsed,
-          isOverdue: !isCompleted && rec.isOverdue,
+          daysToTarget: daysToTarget,
+          daysStatusText: daysStatusText,
+          etaDate: etaDate,
+          etaLabel: etaLabel,
+          etaExceedsTarget: etaExceedsTarget,
+          isOverdue: effectiveOverdue,
+          isAtRisk: isAtRisk,
+          isOnTrack: isOnTrack,
+          healthStatus: healthStatus,
+          bottleneck: bottleneck,
           hasUrgent: !isCompleted && rec.hasUrgent,
           isCompleted: isCompleted,
           statusKey: statusKey,
@@ -12300,8 +12399,11 @@
       const pf = APP.projectPortfolio || {};
       const st = pf.status || 'all';
       const stageF = pf.stageFilter || 'all';
+      const sortBy = pf.sortBy || 'soonest_due';
       const q = String(pf.search || '').trim();
-      return rows.filter(r => {
+      const filtered = rows.filter(r => {
+        if (st === 'on_track' && r.healthStatus !== 'on_track') return false;
+        if (st === 'at_risk' && r.healthStatus !== 'at_risk') return false;
         if (st === 'in_progress' && r.isCompleted) return false;
         if (st === 'completed' && !r.isCompleted) return false;
         if (st === 'overdue' && !r.isOverdue) return false;
@@ -12311,6 +12413,40 @@
         if (q && !matchesProjectSearchQuery(r, q)) return false;
         return true;
       });
+
+      const healthRank = { overdue: 0, at_risk: 1, on_track: 2, completed: 3 };
+      return filtered.slice().sort((a, b) => {
+        if (sortBy === 'most_overdue') {
+          const rA = healthRank[a.healthStatus] != null ? healthRank[a.healthStatus] : 2;
+          const rB = healthRank[b.healthStatus] != null ? healthRank[b.healthStatus] : 2;
+          if (rA !== rB) return rA - rB;
+          const dA = a.daysToTarget != null ? a.daysToTarget : 99999;
+          const dB = b.daysToTarget != null ? b.daysToTarget : 99999;
+          if (dA !== dB) return dA - dB;
+          return (b.remainingSqm - a.remainingSqm) || String(a.prjId).localeCompare(String(b.prjId));
+        }
+        if (sortBy === 'highest_wip_m2') {
+          if (b.remainingSqm !== a.remainingSqm) return b.remainingSqm - a.remainingSqm;
+          if (b.remainingQty !== a.remainingQty) return b.remainingQty - a.remainingQty;
+          return String(a.prjId).localeCompare(String(b.prjId));
+        }
+        if (sortBy === 'lowest_pct') {
+          if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+          if (a.pctQty !== b.pctQty) return a.pctQty - b.pctQty;
+          return (b.remainingSqm - a.remainingSqm) || String(a.prjId).localeCompare(String(b.prjId));
+        }
+        // Default: soonest_due
+        if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+        const dA = a.daysToTarget != null ? a.daysToTarget : 99999;
+        const dB = b.daysToTarget != null ? b.daysToTarget : 99999;
+        if (dA !== dB) return dA - dB;
+        return (b.remainingSqm - a.remainingSqm) || String(a.prjId).localeCompare(String(b.prjId));
+      });
+    }
+
+    function setProjectPortfolioSort(sortKey) {
+      APP.projectPortfolio.sortBy = sortKey || 'soonest_due';
+      updateProjectsPortfolioContentOnly();
     }
 
     function setProjectPortfolioStatus(statusKey) {
@@ -12543,10 +12679,13 @@
       return map[bucketId] || { id: bucketId, label: String(bucketId || ''), color: '#475569' };
     }
 
-    function computeStageBottleneckWoRows(bucketId) {
+    function computeStageBottleneckWoRows(bucketId, scopePrjKey) {
       const meta = getStageDonutBucketMeta(bucketId);
       const allPrjRows = computeProjectProgressRows(APP.workOrders || []);
-      const filteredPrjRows = getFilteredProjectPortfolioRows(allPrjRows);
+      let filteredPrjRows = getFilteredProjectPortfolioRows(allPrjRows);
+      if (scopePrjKey) {
+        filteredPrjRows = allPrjRows.filter(p => p.key === scopePrjKey);
+      }
       const detailsByWo = {};
       (APP.details || []).forEach(d => {
         const wid = String(d.WO_ID || '');
@@ -12633,10 +12772,11 @@
       return { meta: meta, totalPcs: totalPcs, totalSqm: totalSqm, rows: woRows };
     }
 
-    function openStageBottleneckDrilldown(bucketId) {
+    function openStageBottleneckDrilldown(bucketId, scopePrjKey) {
       if (!bucketId) return;
       APP.projectPortfolio.stageDrilldownOpen = true;
       APP.projectPortfolio.stageDrilldownBucket = String(bucketId);
+      APP.projectPortfolio.stageDrilldownPrjKey = String(scopePrjKey || '');
       renderStageBottleneckDrilldownModal();
       const m = document.getElementById('modal-stage-bottleneck-drilldown');
       if (m) {
@@ -12648,6 +12788,7 @@
     function closeStageBottleneckDrilldown() {
       APP.projectPortfolio.stageDrilldownOpen = false;
       APP.projectPortfolio.stageDrilldownBucket = '';
+      APP.projectPortfolio.stageDrilldownPrjKey = '';
       const m = document.getElementById('modal-stage-bottleneck-drilldown');
       if (m) {
         m.classList.add('hidden');
@@ -12670,11 +12811,12 @@
       const container = document.getElementById('stage-bottleneck-drilldown-content');
       if (!container) return;
       const bucketId = APP.projectPortfolio && APP.projectPortfolio.stageDrilldownBucket;
+      const scopePrjKey = APP.projectPortfolio && APP.projectPortfolio.stageDrilldownPrjKey;
       if (!bucketId) {
         container.innerHTML = '';
         return;
       }
-      const data = computeStageBottleneckWoRows(bucketId);
+      const data = computeStageBottleneckWoRows(bucketId, scopePrjKey);
       const meta = data.meta;
       const rows = data.rows || [];
 
@@ -13224,6 +13366,73 @@
       `;
     }
 
+    function getProjectHealthMeta(p) {
+      const st = (p && p.healthStatus) || (p && p.isCompleted ? 'completed' : (p && p.isOverdue ? 'overdue' : 'on_track'));
+      if (st === 'completed') {
+        return {
+          key: 'completed',
+          label: 'Completed (100%)',
+          shortLabel: 'Completed',
+          badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          barCls: 'bg-gradient-to-r from-emerald-500 to-green-500',
+          ringColor: '#10b981',
+          daysCls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          icon: '✓'
+        };
+      }
+      if (st === 'overdue') {
+        return {
+          key: 'overdue',
+          label: 'Overdue',
+          shortLabel: 'Overdue',
+          badgeCls: 'bg-rose-600 text-white border-rose-700',
+          barCls: 'bg-gradient-to-r from-rose-500 to-red-600',
+          ringColor: '#e11d48',
+          daysCls: 'bg-rose-100 text-rose-800 border-rose-200',
+          icon: '⚠️'
+        };
+      }
+      if (st === 'at_risk') {
+        return {
+          key: 'at_risk',
+          label: 'At Risk',
+          shortLabel: 'At Risk',
+          badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
+          barCls: 'bg-gradient-to-r from-amber-500 to-orange-500',
+          ringColor: '#d97706',
+          daysCls: 'bg-amber-50 text-amber-900 border-amber-200',
+          icon: '⏳'
+        };
+      }
+      return {
+        key: 'on_track',
+        label: 'On Track',
+        shortLabel: 'On Track',
+        badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        barCls: 'bg-gradient-to-r from-blue-600 to-cyan-500',
+        ringColor: '#2563eb',
+        daysCls: 'bg-slate-100 text-slate-700 border-slate-200',
+        icon: '●'
+      };
+    }
+
+    function renderProjectHealthBadgeHtml(p) {
+      const hm = getProjectHealthMeta(p);
+      return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-extrabold whitespace-nowrap ' + hm.badgeCls + '">' +
+        '<span>' + hm.icon + '</span><span>' + esc(hm.shortLabel) + '</span></span>';
+    }
+
+    function renderProjectBottleneckTagHtml(p) {
+      if (!p || !p.bottleneck) return '';
+      const bn = p.bottleneck;
+      return '<button type="button" onclick="event.stopPropagation(); openStageBottleneckDrilldown(\'' + escJsArg(bn.bucketId) + '\', \'' + escJsArg(p.key) + '\')" ' +
+        'title="Click to inspect Work Orders in ' + esc(bn.label) + '" ' +
+        'class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300/90 text-amber-900 text-[10.5px] font-extrabold transition cursor-pointer max-w-full">' +
+        '<span class="shrink-0">🚧</span>' +
+        '<span class="truncate">Bottleneck: ' + esc(bn.label) + ' · <span class="font-mono">' + bn.pcs + ' pcs / ' + bn.sqm.toFixed(1) + ' m²</span></span>' +
+        '<span class="text-amber-600 shrink-0">›</span></button>';
+    }
+
     function renderProjectPortfolioTableHtml(rows) {
       if (!rows || rows.length === 0) {
         return '<tr><td colspan="6" class="px-4 py-10 text-center text-xs font-semibold text-slate-400">' + esc(t('prj_no_match')) + '</td></tr>';
@@ -13234,11 +13443,9 @@
       const hlKey = String(pf.highlightPrjKey || '');
 
       return rows.map(p => {
-        const statusBadge = p.isCompleted
-          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10.5px] font-extrabold whitespace-nowrap">' + esc(t('prj_all_done_badge')) + '</span>'
-          : (p.isOverdue
-            ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10.5px] font-extrabold whitespace-nowrap">⚠️ ' + esc(t('prj_filter_overdue')) + '</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200 text-[10.5px] font-extrabold whitespace-nowrap">⚙️ ' + esc(t('prj_filter_progress')) + '</span>');
+        const hm = getProjectHealthMeta(p);
+        const statusBadge = renderProjectHealthBadgeHtml(p);
+        const bottleneckHtml = renderProjectBottleneckTagHtml(p);
 
         const donePills = p.completedItems.slice(0, 3).map(it =>
           '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-mono font-bold whitespace-nowrap">' +
@@ -13246,17 +13453,13 @@
         ).join(' ') + (p.completedItems.length > 3 ? (' <span class="text-[10px] font-bold text-emerald-700">+' + (p.completedItems.length - 3) + '</span>') : '');
 
         const wipStagePills = p.stageBreakdown.map(st =>
-          '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold whitespace-nowrap">' +
+          '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 text-[10px] font-bold whitespace-nowrap">' +
           highlightSearchMatches(tStage(st.stageCode), srchQ) + ': <strong class="ml-1 font-mono">' + st.pcs + '</strong></span>'
         ).join(' ');
 
         const ringR = 16;
         const ringC = 2 * Math.PI * ringR;
         const ringOff = Number((ringC * (1 - p.pctQty / 100)).toFixed(2));
-        const ringColor = p.isCompleted ? '#10b981' : (p.isOverdue ? '#e11d48' : '#2563eb');
-        const barCls = p.isCompleted
-          ? 'bg-gradient-to-r from-emerald-500 to-green-500'
-          : (p.isOverdue ? 'bg-gradient-to-r from-rose-500 to-orange-500' : 'bg-gradient-to-r from-blue-600 to-cyan-500');
         const isHighlightedRow = Boolean(hlKey && hlKey === p.key);
         const rowCls = isHighlightedRow
           ? 'border-b border-blue-200 bg-blue-50/70 ring-2 ring-inset ring-blue-400 transition cursor-pointer'
@@ -13264,10 +13467,11 @@
 
         return `
           <tr data-prj-row="${esc(p.key)}" onclick="openProjectDetailModal('${esc(p.key)}')" class="${rowCls}">
-            <td class="px-4 py-3 align-top min-w-[225px]">
+            <td class="px-4 py-3 align-top min-w-[235px]">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-mono font-extrabold text-sm text-blue-700 hover:underline">${highlightSearchMatches(p.prjId, srchQ)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-extrabold whitespace-nowrap">${esc(t('prj_wos_badge', { n: p.woCount }))}</span>
+                ${statusBadge}
+                <span class="px-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold whitespace-nowrap">${esc(t('prj_wos_badge', { n: p.woCount }))}</span>
                 ${p.hasUrgent ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">🔥</span>' : ''}
               </div>
               <div class="text-xs font-bold text-slate-900 mt-0.5">${highlightSearchMatches(p.projectName, srchQ)}</div>
@@ -13275,30 +13479,34 @@
               ${p.location ? '<div class="text-[11px] text-slate-500 mt-0.5 truncate max-w-[250px]" title="' + esc(p.location) + '">📍 ' + highlightSearchMatches(p.location, srchQ) + '</div>' : ''}
               <div class="text-[10.5px] text-slate-400 font-mono mt-0.5 truncate">${highlightSearchMatches(p.woIds.slice(0, 4).join(', '), srchQ)}${p.woIds.length > 4 ? (' +' + (p.woIds.length - 4)) : ''}</div>
             </td>
-            <td class="px-3.5 py-3 align-top whitespace-nowrap min-w-[175px]">
-              <div class="text-xs font-bold text-slate-800 font-mono">${esc(p.startDate || '—')} <span class="text-slate-400">➔</span> ${esc(p.latestCloseDate || '—')}</div>
-              <div class="mt-1">
-                <span class="px-2 py-0.5 rounded-md ${p.isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'} text-[10.5px] font-bold">${esc(t('prj_days_elapsed', { d: p.daysElapsed }))}</span>
+            <td class="px-3.5 py-3 align-top whitespace-nowrap min-w-[195px]">
+              <div class="text-xs font-bold text-slate-800 font-mono">
+                <span class="text-slate-500">${esc(p.startDate || '—')}</span> <span class="text-slate-400">→</span> <strong class="${p.isOverdue ? 'text-rose-700' : 'text-slate-900'}">${esc(p.latestCloseDate || '—')}</strong>
               </div>
+              <div class="mt-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10.5px] font-extrabold ${hm.daysCls}">${esc(p.daysStatusText)}</span>
+              </div>
+              ${(!p.isCompleted && p.etaLabel) ? '<div class="mt-1 text-[10.5px] font-mono font-bold ' + (p.etaExceedsTarget ? 'text-amber-700' : 'text-slate-500') + '">' + esc(p.etaLabel) + '</div>' : ''}
             </td>
             <td class="px-3.5 py-3 align-top whitespace-nowrap text-right">
               <div class="font-mono font-extrabold text-sm text-slate-900">${p.totalQty} <span class="text-[11px] font-sans font-bold text-slate-500">pcs</span></div>
               <div class="font-mono text-xs font-bold text-slate-600">${p.totalSqm.toFixed(2)} m²</div>
             </td>
-            <td class="px-3.5 py-3 align-top min-w-[170px]">
+            <td class="px-3.5 py-3 align-top min-w-[165px]">
               <div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
                 <span class="font-mono font-extrabold text-sm text-emerald-700">${p.completedQty} <span class="text-[11px] font-sans font-bold">pcs</span></span>
                 <span class="font-mono text-xs font-bold text-emerald-600">${p.completedSqm.toFixed(2)} m²</span>
               </div>
               ${donePills ? '<div class="mt-1.5 flex flex-wrap gap-1">' + donePills + '</div>' : '<div class="mt-1 text-[10.5px] text-slate-400">—</div>'}
             </td>
-            <td class="px-3.5 py-3 align-top min-w-[215px]">
+            <td class="px-3.5 py-3 align-top min-w-[235px]">
               ${p.remainingQty > 0 ? `
                 <div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
                   <span class="font-mono font-extrabold text-sm text-amber-700">${p.remainingQty} <span class="text-[11px] font-sans font-bold">pcs</span></span>
                   <span class="font-mono text-xs font-bold text-amber-600">${p.remainingSqm.toFixed(2)} m²</span>
                 </div>
-                <div class="mt-1.5 flex flex-wrap gap-1">${wipStagePills}</div>
+                ${bottleneckHtml ? '<div class="mt-1.5">' + bottleneckHtml + '</div>' : ''}
+                ${p.stageBreakdown.length > 1 ? '<div class="mt-1 flex flex-wrap gap-1">' + wipStagePills + '</div>' : ''}
               ` : '<div class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">0 pcs · ' + esc(t('prj_all_done_badge')) + '</div>'}
             </td>
             <td class="px-4 py-3 align-top min-w-[215px]">
@@ -13306,23 +13514,23 @@
                 <div class="relative w-10 h-10 shrink-0" title="${esc(t('prj_final_delivered_lbl'))}: ${p.pctQty}%">
                   <svg viewBox="0 0 40 40" class="w-10 h-10 -rotate-90">
                     <circle cx="20" cy="20" r="${ringR}" fill="none" stroke="#e2e8f0" stroke-width="4"></circle>
-                    <circle cx="20" cy="20" r="${ringR}" fill="none" stroke="${ringColor}" stroke-width="4" stroke-linecap="round"
+                    <circle cx="20" cy="20" r="${ringR}" fill="none" stroke="${hm.ringColor}" stroke-width="4" stroke-linecap="round"
                       stroke-dasharray="${ringC.toFixed(2)}" stroke-dashoffset="${ringOff}"></circle>
                   </svg>
                   <div class="absolute inset-0 flex items-center justify-center text-[9.5px] font-extrabold text-slate-800">${p.pctQty}%</div>
                 </div>
                 <div class="flex-1 min-w-0 space-y-1">
-                  <div class="flex items-center justify-between gap-1 flex-wrap">${statusBadge}</div>
+                  <div class="flex items-center justify-between gap-1 text-[10.5px] font-mono font-bold text-slate-700">
+                    <span>${p.completedQty}/${p.totalQty} pcs</span>
+                    <span class="text-indigo-700">${p.completedSqm.toFixed(1)}/${p.totalSqm.toFixed(1)} m²</span>
+                  </div>
                   <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                    <div class="h-full rounded-full ${barCls}" style="width:${p.pctQty}%"></div>
+                    <div class="h-full rounded-full ${hm.barCls}" style="width:${p.pctQty}%"></div>
                   </div>
-                  <div class="flex items-center justify-between gap-1 text-[10.5px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-md px-1.5 py-0.5">
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-md px-1.5 py-0.5">
                     <span class="truncate">${esc(t('prj_work_done_badge', { pct: p.weightedWorkPctPcs }))}</span>
+                    <span class="font-mono shrink-0">${p.completedWoCount}/${p.woCount} WO</span>
                   </div>
-                  <div class="w-full h-1 bg-indigo-100 rounded-full overflow-hidden">
-                    <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width:${p.weightedWorkPctPcs}%"></div>
-                  </div>
-                  <div class="text-[10px] text-slate-500 font-semibold">${esc(t('prj_area_pct'))} <strong class="font-mono text-slate-700">${p.pctSqm}%</strong> · ${p.completedWoCount}/${p.woCount} WO</div>
                 </div>
               </div>
             </td>
@@ -13353,14 +13561,9 @@
       const hlKey = String(pf.highlightPrjKey || '');
 
       return '<div class="p-3 space-y-2.5">' + rows.map(p => {
-        const statusBadge = p.isCompleted
-          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10.5px] font-extrabold whitespace-nowrap">' + esc(t('prj_all_done_badge')) + '</span>'
-          : (p.isOverdue
-            ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10.5px] font-extrabold whitespace-nowrap">⚠️ ' + esc(t('prj_filter_overdue')) + '</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200 text-[10.5px] font-extrabold whitespace-nowrap">⚙️ ' + esc(t('prj_filter_progress')) + '</span>');
-        const barCls = p.isCompleted
-          ? 'bg-gradient-to-r from-emerald-500 to-green-500'
-          : (p.isOverdue ? 'bg-gradient-to-r from-rose-500 to-orange-500' : 'bg-gradient-to-r from-blue-600 to-cyan-500');
+        const hm = getProjectHealthMeta(p);
+        const statusBadge = renderProjectHealthBadgeHtml(p);
+        const bottleneckHtml = renderProjectBottleneckTagHtml(p);
         const isHl = Boolean(hlKey && hlKey === p.key);
         return `
           <div data-prj-row="${esc(p.key)}" onclick="openProjectDetailModal('${esc(p.key)}')"
@@ -13377,38 +13580,29 @@
               <div class="shrink-0">${statusBadge}</div>
             </div>
 
-            <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
-              <span class="truncate">${esc(p.startDate || '—')} <span class="text-slate-400">➔</span> <strong class="${p.isOverdue ? 'text-rose-700' : 'text-slate-800'}">${esc(p.latestCloseDate || '—')}</strong></span>
-              <span class="px-1.5 py-0.5 rounded-md ${p.isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-white border border-slate-200 text-slate-600'} text-[10px] font-sans font-extrabold shrink-0">${esc(t('prj_days_elapsed', { d: p.daysElapsed }))}</span>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2.5 py-2 space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+                <span class="truncate">${esc(p.startDate || '—')} <span class="text-slate-400">→</span> <strong class="${p.isOverdue ? 'text-rose-700' : 'text-slate-900'}">${esc(p.latestCloseDate || '—')}</strong></span>
+                <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-sans font-extrabold shrink-0 ${hm.daysCls}">${esc(p.daysStatusText)}</span>
+              </div>
+              ${(!p.isCompleted && p.etaLabel) ? '<div class="text-[10.5px] font-mono font-bold ' + (p.etaExceedsTarget ? 'text-amber-700' : 'text-slate-500') + '">' + esc(p.etaLabel) + '</div>' : ''}
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 text-center">
-              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2 py-1.5">
-                <div class="text-[9.5px] font-bold uppercase text-slate-400">${esc(t('prj_col_scope'))}</div>
-                <div class="font-mono font-extrabold text-xs text-slate-900 mt-0.5">${p.totalQty} pcs</div>
-                <div class="font-mono text-[10px] text-slate-500">${p.totalSqm.toFixed(1)} m²</div>
-              </div>
-              <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-2 py-1.5">
-                <div class="text-[9.5px] font-bold uppercase text-emerald-700">${esc(t('prj_col_completed'))}</div>
-                <div class="font-mono font-extrabold text-xs text-emerald-700 mt-0.5">${p.completedQty} pcs</div>
-                <div class="font-mono text-[10px] text-emerald-600">${p.completedSqm.toFixed(1)} m²</div>
-              </div>
-              <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-2 py-1.5">
-                <div class="text-[9.5px] font-bold uppercase text-amber-700">${esc(t('prj_col_remaining'))}</div>
-                <div class="font-mono font-extrabold text-xs text-amber-700 mt-0.5">${p.remainingQty} pcs</div>
-                <div class="font-mono text-[10px] text-amber-600">${p.remainingSqm.toFixed(1)} m²</div>
-              </div>
-            </div>
-
-            <div class="space-y-1">
+            <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
-                <span class="text-slate-700">${p.pctQty}% · ${p.completedWoCount}/${p.woCount} WO</span>
-                <span class="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] truncate">${esc(t('prj_work_done_badge', { pct: p.weightedWorkPctPcs }))}</span>
+                <span class="text-slate-900">${p.pctQty}% Complete · <span class="font-mono text-emerald-700">${p.completedQty}/${p.totalQty} pcs</span></span>
+                <span class="font-mono text-indigo-700">${p.completedSqm.toFixed(1)}/${p.totalSqm.toFixed(1)} m²</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full rounded-full ${barCls}" style="width:${p.pctQty}%"></div>
+                <div class="h-full rounded-full ${hm.barCls}" style="width:${p.pctQty}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500">
+                <span>${p.completedWoCount}/${p.woCount} WOs done</span>
+                <span class="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700">${esc(t('prj_work_done_badge', { pct: p.weightedWorkPctPcs }))}</span>
               </div>
             </div>
+
+            ${bottleneckHtml ? '<div class="pt-0.5">' + bottleneckHtml + '</div>' : ''}
           </div>
         `;
       }).join('') + '</div>';
@@ -13863,28 +14057,36 @@
       const totPcs = allPrjRows.reduce((s, p) => s + p.totalQty, 0);
       const totSqm = round4(allPrjRows.reduce((s, p) => s + p.totalSqm, 0));
 
-      const activeList = allPrjRows.filter(p => !p.isCompleted);
-      const activePcs = activeList.reduce((s, p) => s + p.remainingQty, 0);
-      const activeSqm = round4(activeList.reduce((s, p) => s + p.remainingSqm, 0));
+      const onTrackList = allPrjRows.filter(p => p.healthStatus === 'on_track');
+      const onTrackPcs = onTrackList.reduce((s, p) => s + p.remainingQty, 0);
+      const onTrackSqm = round4(onTrackList.reduce((s, p) => s + p.remainingSqm, 0));
 
-      const doneList = allPrjRows.filter(p => p.isCompleted);
-      const donePcs = allPrjRows.reduce((s, p) => s + p.completedQty, 0);
-      const doneSqm = round4(allPrjRows.reduce((s, p) => s + p.completedSqm, 0));
-      const overallPct = totPcs > 0 ? Math.round((donePcs / totPcs) * 100) : 0;
+      const atRiskList = allPrjRows.filter(p => p.healthStatus === 'at_risk');
+      const atRiskPcs = atRiskList.reduce((s, p) => s + p.remainingQty, 0);
+      const atRiskSqm = round4(atRiskList.reduce((s, p) => s + p.remainingSqm, 0));
 
-      const overList = allPrjRows.filter(p => p.isOverdue);
+      const overList = allPrjRows.filter(p => p.healthStatus === 'overdue');
       const overPcs = overList.reduce((s, p) => s + p.remainingQty, 0);
       const overSqm = round4(overList.reduce((s, p) => s + p.remainingSqm, 0));
 
+      const doneList = allPrjRows.filter(p => p.isCompleted);
+      const donePcs = doneList.reduce((s, p) => s + p.completedQty, 0);
+      const doneSqm = round4(doneList.reduce((s, p) => s + p.completedSqm, 0));
+      const doneOnTimeCount = doneList.filter(p => p.completedOnTime).length;
+      const onTimePct = doneList.length > 0 ? Math.round((doneOnTimeCount / doneList.length) * 100) : null;
+
+      const curStatus = pf.status || 'all';
+      const curSort = pf.sortBy || 'soonest_due';
+
       const pills = [
         { id: 'all', label: t('prj_filter_all'), count: totCount, activeCls: 'bg-slate-900 text-white border-slate-900' },
-        { id: 'in_progress', label: t('prj_filter_progress'), count: activeList.length, activeCls: 'bg-blue-600 text-white border-blue-600' },
-        { id: 'completed', label: t('prj_filter_completed'), count: doneList.length, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-        { id: 'overdue', label: t('prj_filter_overdue'), count: overList.length, activeCls: 'bg-rose-600 text-white border-rose-600', alert: overList.length > 0 }
+        { id: 'on_track', label: 'On Track', count: onTrackList.length, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+        { id: 'at_risk', label: 'At Risk', count: atRiskList.length, activeCls: 'bg-amber-500 text-white border-amber-500', warn: atRiskList.length > 0 },
+        { id: 'overdue', label: 'Overdue', count: overList.length, activeCls: 'bg-rose-600 text-white border-rose-600', alert: overList.length > 0 },
+        { id: 'completed', label: 'Completed (100%)', count: doneList.length, activeCls: 'bg-teal-600 text-white border-teal-600' }
       ];
 
       const isMobView = isMobileUiMode();
-      const hideOverdueMob = isMobView && overList.length === 0 && !pf.showZeroOverdue;
       const hiddenEmptyStageCount = isMobView && !pf.showEmptyStages
         ? PRJ_STAGE_FILTER_BUCKETS.filter(sb => sb.id !== 'all' && (pf.stageFilter || 'all') !== sb.id && getStageBucketActiveCount(allPrjRows, sb.id) === 0).length
         : 0;
@@ -13911,113 +14113,140 @@
             </div>
           </div>
 
-          <div id="prj-portfolio-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">
-              <div class="h-1.5 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
-              <div class="prj-kpi-body p-4">
+          <div id="prj-portfolio-kpis" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+            <button type="button" onclick="setProjectPortfolioStatus('all')"
+              class="text-left bg-white rounded-2xl border ${curStatus === 'all' ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200 hover:border-blue-300'} shadow-xs overflow-hidden flex flex-col justify-between transition cursor-pointer">
+              <div class="h-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 w-full"></div>
+              <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 truncate">${esc(t('prj_kpi_total'))}</div>
-                    <div class="prj-kpi-val text-3xl font-extrabold text-slate-900 mt-1">${totCount}</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">${esc(t('prj_kpi_total'))}</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">${totCount}</div>
                   </div>
-                  <div class="prj-kpi-icon w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">📁</div>
+                  <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0">📁</div>
                 </div>
-                <div class="prj-kpi-foot mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1 text-xs font-bold text-slate-600">
+                <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
                   <span class="truncate">${totWos} WOs · <strong class="font-mono text-slate-900">${totPcs} pcs</strong></span>
                   <span class="font-mono text-indigo-700 shrink-0">${totSqm.toFixed(1)} m²</span>
                 </div>
               </div>
-            </div>
+            </button>
 
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">
-              <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-500"></div>
-              <div class="prj-kpi-body p-4">
+            <button type="button" onclick="setProjectPortfolioStatus('on_track')"
+              class="text-left bg-white rounded-2xl border ${curStatus === 'on_track' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200 hover:border-emerald-300'} shadow-xs overflow-hidden flex flex-col justify-between transition cursor-pointer">
+              <div class="h-1.5 bg-gradient-to-r from-emerald-500 to-green-500 w-full"></div>
+              <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 truncate">${esc(t('prj_kpi_active'))}</div>
-                    <div class="prj-kpi-val text-3xl font-extrabold text-amber-700 mt-1">${activeList.length}</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 truncate">On Track</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5">${onTrackList.length}</div>
                   </div>
-                  <div class="prj-kpi-icon w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">⚙️</div>
+                  <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">🟢</div>
                 </div>
-                <div class="prj-kpi-foot mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1 text-xs font-bold text-slate-600">
-                  <span class="truncate">WIP: <strong class="font-mono text-amber-700">${activePcs} pcs</strong></span>
-                  <span class="font-mono text-amber-700 shrink-0">${activeSqm.toFixed(1)} m²</span>
+                <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
+                  <span class="truncate">WIP: <strong class="font-mono text-emerald-700">${onTrackPcs} pcs</strong></span>
+                  <span class="font-mono text-emerald-700 shrink-0">${onTrackSqm.toFixed(1)} m²</span>
                 </div>
               </div>
-            </div>
+            </button>
 
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">
-              <div class="h-1.5 bg-gradient-to-r from-emerald-500 to-green-600"></div>
-              <div class="prj-kpi-body p-4">
+            <button type="button" onclick="setProjectPortfolioStatus('at_risk')"
+              class="text-left bg-white rounded-2xl border ${curStatus === 'at_risk' ? 'border-amber-500 ring-2 ring-amber-200' : 'border-slate-200 hover:border-amber-300'} shadow-xs overflow-hidden flex flex-col justify-between transition cursor-pointer">
+              <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-500 w-full"></div>
+              <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 truncate">${esc(t('prj_kpi_completed'))}</div>
-                    <div class="prj-kpi-val text-3xl font-extrabold text-emerald-700 mt-1">${doneList.length}</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 truncate">At Risk</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-amber-700 mt-0.5">${atRiskList.length}</div>
                   </div>
-                  <div class="prj-kpi-icon w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">✅</div>
+                  <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">⏳</div>
                 </div>
-                <div class="prj-kpi-foot mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1 text-xs font-bold text-slate-600">
-                  <span class="truncate"><strong class="font-mono text-emerald-700">${donePcs} pcs</strong> (${overallPct}%)</span>
-                  <span class="font-mono text-emerald-700 shrink-0">${doneSqm.toFixed(1)} m²</span>
+                <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
+                  <span class="truncate">WIP: <strong class="font-mono text-amber-700">${atRiskPcs} pcs</strong></span>
+                  <span class="font-mono text-amber-700 shrink-0">${atRiskSqm.toFixed(1)} m²</span>
                 </div>
               </div>
-            </div>
+            </button>
 
-            ${!hideOverdueMob ? `
-              <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col justify-between">
-                <div class="h-1.5 bg-gradient-to-r from-rose-500 to-red-600"></div>
-                <div class="prj-kpi-body p-4">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 truncate">${esc(t('prj_kpi_overdue'))}</div>
-                      <div class="prj-kpi-val text-3xl font-extrabold ${overList.length > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-1">${overList.length}</div>
-                    </div>
-                    <div class="prj-kpi-icon w-10 h-10 rounded-xl ${overList.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center text-xl shrink-0">${overList.length > 0 ? '⚠️' : '✓'}</div>
+            <button type="button" onclick="setProjectPortfolioStatus('overdue')"
+              class="text-left bg-white rounded-2xl border ${curStatus === 'overdue' ? 'border-rose-500 ring-2 ring-rose-200' : 'border-slate-200 hover:border-rose-300'} shadow-xs overflow-hidden flex flex-col justify-between transition cursor-pointer">
+              <div class="h-1.5 bg-gradient-to-r from-rose-500 to-red-600 w-full"></div>
+              <div class="prj-kpi-body p-3.5 w-full">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 truncate">Overdue</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold ${overList.length > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overList.length}</div>
                   </div>
-                  <div class="prj-kpi-foot mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1 text-xs font-bold">
-                    ${overList.length > 0
-                      ? '<span class="text-rose-700 font-mono truncate">' + overPcs + ' pcs WIP</span><span class="font-mono text-rose-700 shrink-0">' + overSqm.toFixed(1) + ' m²</span>'
-                      : '<span class="text-emerald-700 truncate">' + esc(t('kpi_on_track')) + '</span><span class="font-mono text-slate-400 shrink-0">0 m²</span>'}
-                  </div>
+                  <div class="prj-kpi-icon w-9 h-9 rounded-xl ${overList.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center text-lg shrink-0">${overList.length > 0 ? '⚠️' : '✓'}</div>
+                </div>
+                <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold">
+                  ${overList.length > 0
+                    ? '<span class="text-rose-700 font-mono truncate">' + overPcs + ' pcs WIP</span><span class="font-mono text-rose-700 shrink-0">' + overSqm.toFixed(1) + ' m²</span>'
+                    : '<span class="text-emerald-700 truncate">0 Overdue</span><span class="font-mono text-slate-400 shrink-0">0 m²</span>'}
                 </div>
               </div>
-            ` : `
-              <button type="button" onclick="toggleMobileZeroOverdue()"
-                class="bg-emerald-50/70 hover:bg-emerald-50 rounded-2xl border border-dashed border-emerald-300 p-3 flex flex-col items-center justify-center gap-1 text-center transition">
-                <span class="text-lg leading-none">✓</span>
-                <span class="text-[11px] font-extrabold text-emerald-800">${esc(t('prj_kpi_overdue'))}: 0</span>
-                <span class="text-[10px] font-bold text-emerald-600">Tap to show</span>
-              </button>
-            `}
+            </button>
+
+            <button type="button" onclick="setProjectPortfolioStatus('completed')"
+              class="col-span-2 sm:col-span-1 text-left bg-white rounded-2xl border ${curStatus === 'completed' ? 'border-teal-500 ring-2 ring-teal-200' : 'border-slate-200 hover:border-teal-300'} shadow-xs overflow-hidden flex flex-col justify-between transition cursor-pointer">
+              <div class="h-1.5 bg-gradient-to-r from-teal-500 to-emerald-600 w-full"></div>
+              <div class="prj-kpi-body p-3.5 w-full">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 truncate">Completed (100%)</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-teal-700 mt-0.5">${doneList.length}${onTimePct !== null ? (' <span class="text-xs font-bold text-emerald-600">(' + onTimePct + '% on-time)</span>') : ''}</div>
+                  </div>
+                  <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg shrink-0">✅</div>
+                </div>
+                <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
+                  <span class="truncate"><strong class="font-mono text-teal-700">${donePcs} pcs</strong></span>
+                  <span class="font-mono text-teal-700 shrink-0">${doneSqm.toFixed(1)} m²</span>
+                </div>
+              </div>
+            </button>
           </div>
 
           <div id="prj-sticky-filter-bar" class="prj-sticky-filter-bar sticky top-14 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/95 shadow-sm p-3 sm:p-3.5 space-y-2.5">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-              <div id="prj-search-box-wrap" class="relative flex-1 max-w-xl">
-                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-                <input id="prj-portfolio-search" type="text" autocomplete="off" value="${esc(pf.search || '')}"
-                  onfocus="openProjectSearchPopover()"
-                  oninput="onProjectPortfolioSearchInput(this.value)"
-                  onkeydown="onProjectPortfolioSearchKeydown(event)"
-                  placeholder="${esc(t('prj_tracker_search_ph'))}"
-                  class="erp-input w-full pl-10 pr-14 text-xs sm:text-sm font-semibold min-h-[40px]">
-                <span id="prj-search-kbd-hint" class="${pf.search ? 'hidden' : ''} pointer-events-none hidden sm:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-100 text-[10px] font-mono font-extrabold text-slate-500">/</span>
-                <button type="button" id="btn-prj-search-clear" title="${esc(t('prj_srch_clear_btn'))}"
-                  onclick="clearProjectPortfolioSearch()"
-                  class="${pf.search ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-xs font-extrabold flex items-center justify-center transition">✕</button>
-                <div id="prj-search-popover" class="${pf.searchOpen ? '' : 'hidden'} absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[420px] overflow-y-auto">
-                  ${pf.searchOpen ? renderProjectSearchPopoverHtml(allPrjRows) : ''}
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
+                <div id="prj-search-box-wrap" class="relative flex-1 min-w-0 max-w-xl">
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                  <input id="prj-portfolio-search" type="text" autocomplete="off" value="${esc(pf.search || '')}"
+                    onfocus="openProjectSearchPopover()"
+                    oninput="onProjectPortfolioSearchInput(this.value)"
+                    onkeydown="onProjectPortfolioSearchKeydown(event)"
+                    placeholder="${esc(t('prj_tracker_search_ph'))}"
+                    class="erp-input w-full pl-10 pr-14 text-xs sm:text-sm font-semibold min-h-[40px]">
+                  <span id="prj-search-kbd-hint" class="${pf.search ? 'hidden' : ''} pointer-events-none hidden sm:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-100 text-[10px] font-mono font-extrabold text-slate-500">/</span>
+                  <button type="button" id="btn-prj-search-clear" title="${esc(t('prj_srch_clear_btn'))}"
+                    onclick="clearProjectPortfolioSearch()"
+                    class="${pf.search ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-xs font-extrabold flex items-center justify-center transition">✕</button>
+                  <div id="prj-search-popover" class="${pf.searchOpen ? '' : 'hidden'} absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[420px] overflow-y-auto">
+                    ${pf.searchOpen ? renderProjectSearchPopoverHtml(allPrjRows) : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <label for="prj-portfolio-sort" class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Sort:</label>
+                  <select id="prj-portfolio-sort" onchange="setProjectPortfolioSort(this.value)"
+                    class="erp-input min-h-[40px] text-xs font-extrabold text-slate-800 bg-slate-50 border-slate-200 pr-7">
+                    <option value="soonest_due" ${curSort === 'soonest_due' ? 'selected' : ''}>Soonest Due</option>
+                    <option value="most_overdue" ${curSort === 'most_overdue' ? 'selected' : ''}>Most Overdue</option>
+                    <option value="highest_wip_m2" ${curSort === 'highest_wip_m2' ? 'selected' : ''}>Highest WIP (m²)</option>
+                    <option value="lowest_pct" ${curSort === 'lowest_pct' ? 'selected' : ''}>Lowest % Complete</option>
+                  </select>
                 </div>
               </div>
               <div id="prj-portfolio-status-pills" class="flex flex-wrap items-center gap-1.5">
                 ${pills.map(pl => {
-                  const isAct = (pf.status || 'all') === pl.id;
+                  const isAct = curStatus === pl.id;
                   const idleCls = pl.alert
                     ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
-                  return '<button type="button" onclick="setProjectPortfolioStatus(\'' + pl.id + '\')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ' + (isAct ? pl.activeCls + ' shadow-2xs' : idleCls) + '">' +
+                    : (pl.warn
+                      ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100');
+                  return '<button type="button" onclick="setProjectPortfolioStatus(\'' + pl.id + '\')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-extrabold transition cursor-pointer ' + (isAct ? pl.activeCls + ' shadow-2xs' : idleCls) + '">' +
                     '<span>' + esc(pl.label) + '</span>' +
-                    '<span class="px-1.5 py-0.5 rounded-full text-[10.5px] ' + (isAct ? 'bg-white/20 text-white' : (pl.alert ? 'bg-rose-200 text-rose-800' : 'bg-slate-200 text-slate-700')) + '">' + pl.count + '</span>' +
+                    '<span class="px-1.5 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-white/20 text-white' : (pl.alert ? 'bg-rose-200 text-rose-800' : (pl.warn ? 'bg-amber-200 text-amber-900' : 'bg-slate-200 text-slate-700'))) + '">' + pl.count + '</span>' +
                     '</button>';
                 }).join('')}
               </div>
@@ -14240,15 +14469,30 @@
           `;
         }).join('');
 
+        const woActiveStageSet = new Set();
+        woDetails.forEach(d => {
+          const bals = getDetailStageBalances(d);
+          Object.keys(bals).forEach(stCode => {
+            if (!isCompletedStageCode(stCode) && Math.max(0, Math.round(Number(bals[stCode]) || 0)) > 0) {
+              woActiveStageSet.add(tStage(stCode));
+            }
+          });
+        });
+        const woActiveStagesArr = Array.from(woActiveStageSet);
+        const woCardBorderCls = wOverdue ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200';
+        const woHdrBgCls = wOverdue ? 'bg-rose-50/80 border-rose-200' : 'bg-slate-50 border-slate-200';
+
         return `
-          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-xl border ${woCardBorderCls} overflow-hidden shadow-2xs">
+            <div class="px-4 py-2.5 ${woHdrBgCls} border-b flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-mono font-extrabold text-sm text-blue-700">${esc(w.WO_ID)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${wtCls}">${esc(w.Work_Type)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${wDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : (String(w.Status) === 'Confirmed' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-amber-50 text-amber-800 border border-amber-200')}">${esc(wDone ? 'Completed' : (w.Status || 'Draft'))}</span>
                 ${isWoUrgent(w) ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">🔥 URGENT</span>' : ''}
-                ${wOverdue ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">' + esc(t('prj_filter_overdue')) + '</span>' : ''}
-                <span class="text-[11px] text-slate-500 font-semibold">📅 ${esc(w.Date_Start || w.WO_Date || '—')} ➔ ${esc(w.Date_Close || '—')}</span>
+                ${wOverdue ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">⚠️ ' + esc(t('prj_filter_overdue')) + '</span>' : ''}
+                ${woActiveStagesArr.length > 0 ? '<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-extrabold">🏭 ' + esc(woActiveStagesArr.slice(0, 2).join(', ') + (woActiveStagesArr.length > 2 ? (' +' + (woActiveStagesArr.length - 2)) : '')) + '</span>' : ''}
+                <span class="text-[11px] text-slate-500 font-semibold">📅 ${esc(w.Date_Start || w.WO_Date || '—')} → ${esc(w.Date_Close || '—')}</span>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-extrabold ${wDone ? 'text-emerald-700' : 'text-slate-800'}">${prog.completedQty}/${prog.totalQty} pcs (${prog.pct}%)</span>
@@ -14275,44 +14519,55 @@
         `;
       }).join('');
 
+      const hm = getProjectHealthMeta(p);
+      const bottleneckLabel = p.bottleneck
+        ? (p.bottleneck.label + ' · ' + p.bottleneck.pcs + ' pcs / ' + p.bottleneck.sqm.toFixed(1) + ' m²')
+        : 'None (Completed)';
+
       container.innerHTML = `
         <div class="bg-slate-900 text-white px-5 py-4 shrink-0">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-mono font-extrabold text-base sm:text-lg text-cyan-300">${esc(p.prjId)}</span>
+                ${renderProjectHealthBadgeHtml(p)}
                 <span class="px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold">${esc(t('prj_wos_badge', { n: p.woCount }))}</span>
-                ${p.isCompleted
-                  ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold">' + esc(t('prj_all_done_badge')) + '</span>'
-                  : (p.isOverdue ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">⚠️ ' + esc(t('prj_filter_overdue')) + '</span>' : '')}
+                <span class="px-2 py-0.5 rounded-full border text-[10.5px] font-extrabold ${hm.daysCls}">${esc(p.daysStatusText)}</span>
               </div>
               <div class="text-sm font-bold text-white mt-0.5">${esc(p.projectName)}</div>
               <div class="text-xs text-slate-300 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                 ${p.customerName ? '<span>👤 ' + esc(p.customerName) + '</span>' : ''}
                 ${p.phone ? '<span class="font-mono text-cyan-200">📞 ' + esc(p.phone) + '</span>' : ''}
                 ${p.location ? '<span>📍 ' + esc(p.location) + '</span>' : ''}
-                <span>🗓 ${esc(p.startDate || '—')} ➔ ${esc(p.latestCloseDate || '—')} (${esc(t('prj_days_elapsed', { d: p.daysElapsed }))})</span>
               </div>
             </div>
-            <button type="button" onclick="closeProjectDetailModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-2xl leading-none flex items-center justify-center shrink-0">×</button>
+            <button type="button" onclick="closeProjectDetailModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-2xl leading-none flex items-center justify-center shrink-0 cursor-pointer">×</button>
           </div>
           <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div class="bg-white/10 rounded-xl px-3 py-2">
-              <div class="text-[10px] uppercase text-slate-300 font-bold">${esc(t('prj_col_scope'))}</div>
-              <div class="font-mono font-extrabold text-white mt-0.5">${p.totalQty} pcs · ${p.totalSqm.toFixed(2)} m²</div>
+              <div class="text-[10px] uppercase text-slate-300 font-bold">Start → Target Close</div>
+              <div class="font-mono font-extrabold text-white mt-0.5">${esc(p.startDate || '—')} → ${esc(p.latestCloseDate || '—')}</div>
             </div>
-            <div class="bg-indigo-500/25 border border-indigo-400/40 rounded-xl px-3 py-2">
-              <div class="text-[10px] uppercase text-indigo-200 font-bold">${esc(t('prj_factory_work_lbl'))}</div>
-              <div class="font-mono font-extrabold text-indigo-100 mt-0.5">⚡ ${p.weightedWorkPctPcs}% <span class="text-[10.5px] font-normal text-indigo-200">(${p.weightedWorkPctSqm}% m²)</span></div>
+            <div class="bg-white/10 rounded-xl px-3 py-2">
+              <div class="text-[10px] uppercase text-slate-300 font-bold">${p.isCompleted ? 'Actual Close' : 'Estimated Finish'}</div>
+              <div class="font-mono font-extrabold ${p.etaExceedsTarget ? 'text-amber-300' : 'text-cyan-200'} mt-0.5">${esc(p.isCompleted ? (p.actualCloseDate || '—') : (p.etaLabel || '—'))}</div>
             </div>
             <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl px-3 py-2">
               <div class="text-[10px] uppercase text-emerald-200 font-bold">${esc(t('prj_final_delivered_lbl'))}</div>
-              <div class="font-mono font-extrabold text-emerald-200 mt-0.5">${p.completedQty} pcs · ${p.completedSqm.toFixed(2)} m² (${p.pctQty}%)</div>
+              <div class="font-mono font-extrabold text-emerald-200 mt-0.5">${p.completedQty}/${p.totalQty} pcs (${p.pctQty}%) · ${p.completedSqm.toFixed(1)}/${p.totalSqm.toFixed(1)} m²</div>
             </div>
-            <div class="bg-amber-500/20 border border-amber-400/30 rounded-xl px-3 py-2">
-              <div class="text-[10px] uppercase text-amber-200 font-bold">${esc(t('prj_filter_progress'))} (WIP)</div>
-              <div class="font-mono font-extrabold text-amber-200 mt-0.5">${p.remainingQty} pcs · ${p.remainingSqm.toFixed(2)} m²</div>
-            </div>
+            ${p.bottleneck ? `
+              <button type="button" onclick="closeProjectDetailModal(); openStageBottleneckDrilldown('${escJsArg(p.bottleneck.bucketId)}', '${escJsArg(p.key)}');"
+                class="text-left bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/40 rounded-xl px-3 py-2 transition cursor-pointer">
+                <div class="text-[10px] uppercase text-amber-200 font-bold">🚧 Active Bottleneck ›</div>
+                <div class="font-mono font-extrabold text-amber-100 mt-0.5 truncate">${esc(bottleneckLabel)}</div>
+              </button>
+            ` : `
+              <div class="bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-3 py-2">
+                <div class="text-[10px] uppercase text-emerald-200 font-bold">Active Bottleneck</div>
+                <div class="font-bold text-emerald-100 mt-0.5">None (100% Done)</div>
+              </div>
+            `}
           </div>
         </div>
 
@@ -14969,6 +15224,14 @@
               <div><strong>Project :</strong> <span class="text-slate-950">${esc(clientDisplay)}</span>${p && p.location ? (' <span class="text-slate-400">·</span> 📍 ' + esc(p.location)) : ''}</div>
               <div class="font-mono"><strong>Date :</strong> ${esc(sm.reportDate || todayYmd())}</div>
             </div>
+            ${p ? `
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div><span class="text-slate-500 font-bold">Target Close:</span> <strong class="font-mono text-slate-900">${esc(p.latestCloseDate || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Health Status:</span> ${renderProjectHealthBadgeHtml(p)}</div>
+                <div><span class="text-slate-500 font-bold">Schedule:</span> <strong class="text-slate-900">${esc(p.daysStatusText || '—')}</strong></div>
+                <div class="truncate"><span class="text-slate-500 font-bold">Bottleneck:</span> <strong class="text-amber-800">${esc(p.bottleneck ? (p.bottleneck.label + ' (' + p.bottleneck.pcs + ' pcs / ' + p.bottleneck.sqm.toFixed(1) + ' m²)') : 'None')}</strong></div>
+              </div>
+            ` : ''}
 
             <div class="overflow-x-auto">
               ${renderSiteMatrixTableMarkup(report, false)}
@@ -15041,6 +15304,12 @@
           <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:10px;border-bottom:1.5px solid #0f172a;padding-bottom:4px;">
             <div><strong>Project :</strong> ${esc(clientDisplay)}${p.prjId && p.prjId !== '—' ? (' (' + esc(p.prjId) + ')') : ''}</div>
             <div><strong>Date :</strong> ${esc(sm.reportDate || todayYmd())}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px;padding:4px 8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;font-size:9px;color:#0f172a;">
+            <div><strong>Target Close:</strong> <span style="font-family:monospace;">${esc(p.latestCloseDate || '—')}</span></div>
+            <div><strong>Health Status:</strong> ${esc(getProjectHealthMeta(p).shortLabel)}</div>
+            <div><strong>Days Left / Overdue:</strong> ${esc(p.daysStatusText || '—')}</div>
+            <div><strong>Bottleneck Stage:</strong> ${esc(p.bottleneck ? (p.bottleneck.label + ' (' + p.bottleneck.pcs + ' pcs / ' + p.bottleneck.sqm.toFixed(1) + ' m²)') : 'None (Completed)')}</div>
           </div>
         </div>
 
