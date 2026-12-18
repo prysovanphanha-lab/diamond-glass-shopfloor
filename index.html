@@ -389,6 +389,17 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      #qr-label-print-sheet .qr-lbl-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #qr-label-print-sheet .qr-piece-badge,
+      #qr-label-print-sheet .qr-cat-badge {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
       #qr-label-print-sheet .qr-lbl-sheet.size-50x30 .qr-lbl-card {
         width: 50mm;
         height: 30mm;
@@ -398,6 +409,8 @@
         align-items: center;
         gap: 1.8mm;
         overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
         page-break-after: always;
         break-after: page;
       }
@@ -410,6 +423,8 @@
         align-items: center;
         gap: 2.2mm;
         overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
         page-break-after: always;
         break-after: page;
       }
@@ -422,6 +437,8 @@
         align-items: center;
         gap: 3mm;
         overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
         page-break-after: always;
         break-after: page;
       }
@@ -434,6 +451,8 @@
         align-items: center;
         gap: 3.5mm;
         overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
         page-break-after: always;
         break-after: page;
       }
@@ -451,7 +470,7 @@
         padding: 0;
       }
       #qr-label-print-sheet .qr-lbl-sheet.size-a4 .qr-lbl-card {
-        border: 0.3mm dashed #94a3b8;
+        border: 0.35mm dashed #64748b;
         border-radius: 1.5mm;
         padding: 2.5mm;
         min-height: 36mm;
@@ -530,6 +549,7 @@
       box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.12);
     }
   </style>
+
   <style id="styles-mobile">
     /* Pro Shop-Floor Mobile UI (scoped strictly to html[data-ui-mode="mobile"]) */
     html[data-ui-mode="mobile"] body {
@@ -784,6 +804,7 @@
       flex: 1 1 auto;
     }
   </style>
+
 </head>
 <body class="min-h-screen flex flex-col overflow-x-clip">
 
@@ -1138,6 +1159,7 @@
       </nav>
     </div>
   </div>
+
   </template>
   <template id="tpl-mobile-ui">
   <!-- Pro Shop-Floor Mobile UI Shell (Large Touch Targets + Slide Drawer + Thumb Bottom Nav) -->
@@ -1321,6 +1343,7 @@
       </nav>
     </div>
   </div>
+
   </template>
   <script>
     (function mountResponsiveUiShell() {
@@ -1400,14 +1423,14 @@
     <div id="wo-transfer-modal-content" class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] sm:max-h-[92vh] flex flex-col overflow-hidden border-t sm:border border-slate-300"></div>
   </div>
 
-  <!-- Material QR Label Print Modal -->
-  <div id="modal-qr-label-print" role="dialog" aria-modal="true" onclick="if(event.target===this) closeQrLabelPrintModal()"
+  <!-- Piece QR Label Print Modal (1/N Stickers) -->
+  <div id="modal-qr-label-print" role="dialog" aria-modal="true" aria-label="Print Piece QR Labels (1/N)" onclick="if(event.target===this) closeQrLabelPrintModal()"
     class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs p-0 sm:p-4">
-    <div id="qr-label-print-content" class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] sm:max-h-[92vh] flex flex-col overflow-hidden border-t sm:border border-slate-300"></div>
+    <div id="qr-label-print-content" class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] sm:max-h-[92vh] flex flex-col overflow-hidden border-t sm:border border-slate-300"></div>
   </div>
 
-  <!-- Dedicated Isolated Material QR Label Print Sheet -->
-  <div id="qr-label-print-sheet"></div>
+  <!-- Dedicated Isolated Piece QR Label Print Sheet -->
+  <div id="qr-label-print-sheet" data-print-mode="piece-qr-labels"></div>
 
   <!-- Focused Single-Item QR Scan Qty Keypad Popup -->
   <div id="modal-quick-item-transfer" data-wo-locked="false" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/75 backdrop-blur-xs p-0 sm:p-4">
@@ -1610,140 +1633,6 @@
     })();
   </script>
 
-  <!-- Standalone GitHub Pages Drop-in google.script.run Polyfill / Fetch Adapter -->
-  <script>
-    (function initGasFetchPolyfill() {
-      if (window.google && window.google.script && window.google.script.run) return;
-      var GAS_API_URL = "https://script.google.com/macros/s/AKfycbwS1hKOEs13hZMQQjy-HmKh-IDaMXqL_wqM_eRCNFJIPjWQUj7NFdfiuRVmabSJPyCvfw/exec";
-      var TOKEN_KEY = "wo_erp_api_token_v1";
-      var SESSION_KEY = "wo_erp_auth_session_v1";
-      var NON_LOGOUT_ACTIONS = {
-        loginUser: true,
-        logoutUser: true,
-        getNextWoId: true,
-        saveUserLanguage: true,
-        submitStageAction: true,
-        submitStageTransfer: true,
-        transitionDetailStages: true
-      };
-
-      function readStoredToken() {
-        try {
-          var direct = String(localStorage.getItem(TOKEN_KEY) || "").trim();
-          if (direct) return direct;
-          var rawSess = localStorage.getItem(SESSION_KEY);
-          if (rawSess) {
-            var parsed = JSON.parse(rawSess);
-            if (parsed && parsed.token) return String(parsed.token).trim();
-          }
-        } catch (e) {}
-        return "";
-      }
-      function saveStoredToken(tok) {
-        try {
-          if (tok) localStorage.setItem(TOKEN_KEY, String(tok));
-        } catch (e) {}
-      }
-      function clearStoredToken() {
-        try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-      }
-
-      function resolveTokenForCall(args) {
-        var stored = readStoredToken();
-        if (stored) return stored;
-        if (Array.isArray(args) && args.length > 0) {
-          if (args[0] && typeof args[0] === "object" && (args[0]._token || args[0].token)) {
-            return String(args[0]._token || args[0].token).trim();
-          }
-          for (var i = 0; i < args.length; i++) {
-            if (typeof args[i] === "string" && args[i].indexOf("SES-") === 0) {
-              return args[i].trim();
-            }
-          }
-        }
-        return "";
-      }
-
-      function createRunner(successHandler, failureHandler, userObject) {
-        var base = {
-          withSuccessHandler: function (fn) {
-            return createRunner(typeof fn === "function" ? fn : null, failureHandler, userObject);
-          },
-          withFailureHandler: function (fn) {
-            return createRunner(successHandler, typeof fn === "function" ? fn : null, userObject);
-          },
-          withUserObject: function (obj) {
-            return createRunner(successHandler, failureHandler, obj);
-          }
-        };
-        return new Proxy(base, {
-          get: function (target, prop) {
-            if (prop in target || typeof prop === "symbol") return target[prop];
-            var action = String(prop);
-            return function () {
-              var args = Array.prototype.slice.call(arguments);
-              var token = (action === "loginUser") ? "" : resolveTokenForCall(args);
-              if (action === "logoutUser") clearStoredToken();
-              fetch(GAS_API_URL, {
-                method: "POST",
-                redirect: "follow",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ action: action, token: token, args: args })
-              })
-                .then(function (resp) {
-                  if (!resp.ok) throw new Error("HTTP " + resp.status + " " + resp.statusText);
-                  return resp.text();
-                })
-                .then(function (text) {
-                  var envelope;
-                  try {
-                    envelope = JSON.parse(text);
-                  } catch (parseErr) {
-                    throw new Error("Invalid JSON response from API.");
-                  }
-                  var hasData = envelope && Object.prototype.hasOwnProperty.call(envelope, "data");
-                  var rpcResult = hasData ? envelope.data : envelope;
-                  if (action === "loginUser") {
-                    var newTok = (envelope && envelope.token) || (rpcResult && rpcResult.token) || "";
-                    if (newTok && ((envelope && (envelope.success || envelope.ok)) || (rpcResult && rpcResult.ok))) {
-                      saveStoredToken(newTok);
-                    }
-                  }
-                  var isTransient = Boolean((envelope && envelope.transient) || (rpcResult && rpcResult.transient));
-                  var isAuthReq = Boolean((envelope && envelope.authRequired === true) || (rpcResult && rpcResult.authRequired === true));
-                  if (isAuthReq && !isTransient && !NON_LOGOUT_ACTIONS[action]) {
-                    var curTok = readStoredToken();
-                    if (!curTok || curTok === token) clearStoredToken();
-                  }
-                  var finalPayload = (rpcResult !== undefined && rpcResult !== null)
-                    ? rpcResult
-                    : {
-                        ok: Boolean(envelope && (envelope.success || envelope.ok)),
-                        authRequired: isAuthReq,
-                        transient: isTransient,
-                        errorCode: (envelope && envelope.errorCode) || "",
-                        forbidden: Boolean(envelope && envelope.forbidden),
-                        message: (envelope && (envelope.message || envelope.error)) || "Request failed."
-                      };
-                  if (typeof successHandler === "function") {
-                    successHandler(finalPayload, userObject);
-                  }
-                })
-                .catch(function (err) {
-                  if (typeof failureHandler === "function") {
-                    failureHandler(err instanceof Error ? err : new Error(String(err || "Network error")), userObject);
-                  }
-                });
-            };
-          }
-        });
-      }
-
-      window.google = window.google || {};
-      window.google.script = window.google.script || {};
-      window.google.script.run = createRunner(null, null, undefined);
-    })();
-  </script>
 
   <script>
     const MIXED_WORK_TYPE = 'Mixed (Auto by Item)';
@@ -6418,7 +6307,7 @@
               ${hasPermission('label.print_qr') ? `
                 <button type="button" id="btn-wo-qr-labels" onclick="openQrLabelPrintModal('${esc(f.WO_ID)}', true)"
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow-2xs transition">
-                  🏷️ QR Labels
+                  🏷️ Piece QR (1/N)
                 </button>
               ` : ''}
               <label title="Toggle individual Line QR codes on A4 Print"
@@ -7478,11 +7367,44 @@
       }
     }
 
-    // ==================== MATERIAL QR LABEL PRINT MODULE ====================
+    // ==================== PIECE QR LABEL PRINT MODULE (1/N) ====================
+    function buildPieceQrPayload(woId) {
+      return String(woId || '').trim().toUpperCase();
+    }
+
     function buildMaterialQrPayload(woId, detailId, prjId, itemCode, widthMm, heightMm) {
-      const clean = (v) => String(v == null ? '' : v).replace(/\|/g, '/').trim();
-      const dim = (Math.round(Number(widthMm) || 0)) + 'x' + (Math.round(Number(heightMm) || 0));
-      return [clean(woId), clean(detailId), clean(prjId), clean(itemCode), dim].join('|');
+      return buildPieceQrPayload(woId);
+    }
+
+    function resolvePieceLabelCategory(ln, woMeta) {
+      const explicit = String((ln && (ln.Item_Category || ln.Category)) || '').trim();
+      if (explicit) return explicit.toUpperCase();
+      const hay = (String((ln && ln.ItemCode) || '') + ' ' + String((ln && ln.Description) || '')).toUpperCase();
+      if (/\b(GLASS|IGU|LAMINAT|TEMPER|MIRROR|DOUBLE GLAZ|LOW-E|FLOAT)\b/.test(hay)) return 'GLASS';
+      if (/\b(FRAME|ALUM|ALUMINUM|ALUMINIUM|PROFILE|MULLION|TRANSOM|SASH|DOOR|WINDOW)\b/.test(hay)) return 'FRAME';
+      if (/\b(ACCESSOR|HARDWARE|HINGE|LOCK|HANDLE|SEALANT|SILICON|GASKET)\b/.test(hay)) return 'ACCESSORY';
+      const wt = String((woMeta && woMeta.Work_Type) || '').trim();
+      if (wt && !isMixedWorkType(wt)) return wt.toUpperCase();
+      return 'ITEM';
+    }
+
+    function resolvePieceLocationCode(ln, woMeta) {
+      const blk = String((ln && ln.Block) || '').trim();
+      if (blk) return blk;
+      const defBlk = String((woMeta && woMeta.Default_Block) || '').trim();
+      if (defBlk) return defBlk;
+      const code = String((ln && ln.ItemCode) || '').trim();
+      if (code) return code;
+      const rem = String((ln && ln.Remark) || '').trim();
+      if (rem) return rem;
+      return '';
+    }
+
+    function formatSqmCompact(val) {
+      const n = Number(val) || 0;
+      if (n <= 0) return '';
+      if (n >= 10) return n.toFixed(2);
+      return Number(n.toFixed(3)).toString();
     }
 
     function openQrLabelPrintModal(woId, preferForm) {
@@ -7491,47 +7413,89 @@
       let woMeta = null;
       let lines = [];
 
+      const findProjectName = (prjId, existingName) => {
+        if (String(existingName || '').trim()) return String(existingName).trim();
+        const code = String(prjId || '').trim().toUpperCase();
+        if (!code) return '';
+        const p = (APP.projects || []).find(x => String(x.PRJ_ID || '').trim().toUpperCase() === code);
+        return p ? String(p.Project_Name || '').trim() : '';
+      };
+
       if (useForm && APP.form) {
         woMeta = {
-          WO_ID: APP.form.WO_ID || woId || 'WO-DRAFT',
-          PRJ_ID: APP.form.PRJ_ID || '',
-          Project_Name: APP.form.Project_Name || ''
+          WO_ID: buildPieceQrPayload(APP.form.WO_ID || woId || 'WO-DRAFT'),
+          PRJ_ID: String(APP.form.PRJ_ID || '').trim(),
+          Project_Name: findProjectName(APP.form.PRJ_ID, APP.form.Project_Name),
+          Work_Type: String(APP.form.Work_Type || '').trim(),
+          Default_Block: String(APP.form.Default_Block || '').trim(),
+          Ship_To: String(APP.form.Ship_To || '').trim()
         };
-        lines = (APP.form.lines || []).map((ln, idx) => ({
-          key: ln.Detail_ID || ('SEQ-' + (idx + 1)),
-          Detail_ID: ln.Detail_ID || ('SEQ-' + (idx + 1)),
-          Seq: idx + 1,
-          ItemCode: ln.ItemCode || '',
-          Description: ln.Description || '',
-          Width_mm: Math.round(Number(ln.Width_mm) || 0),
-          Height_mm: Math.round(Number(ln.Height_mm) || 0),
-          Qty: Math.max(1, Math.round(Number(ln.Qty) || 1)),
-          Block: ln.Block || APP.form.Default_Block || ''
-        }));
+        lines = (APP.form.lines || []).map((ln, idx) => {
+          const wMm = Math.round(Number(ln.Width_mm) || 0);
+          const hMm = Math.round(Number(ln.Height_mm) || 0);
+          const qty = Math.max(1, Math.round(Number(ln.Qty) || 1));
+          const pieceSqm = calcLineSqm(wMm, hMm, 1);
+          const lineSqm = Number(ln.Area_Sqm) > 0 ? Number(ln.Area_Sqm) : calcLineSqm(wMm, hMm, qty);
+          const itemObj = {
+            key: ln.Detail_ID || ('SEQ-' + (idx + 1)),
+            Detail_ID: ln.Detail_ID || ('SEQ-' + (idx + 1)),
+            Seq: idx + 1,
+            ItemCode: String(ln.ItemCode || '').trim(),
+            Description: String(ln.Description || '').trim(),
+            Item_Category: String(ln.Item_Category || '').trim(),
+            Width_mm: wMm,
+            Height_mm: hMm,
+            Qty: qty,
+            Piece_Sqm: pieceSqm,
+            Area_Sqm: lineSqm,
+            Block: String(ln.Block || APP.form.Default_Block || '').trim(),
+            Remark: String(ln.Remark || '').trim()
+          };
+          itemObj.Category = resolvePieceLabelCategory(itemObj, woMeta);
+          itemObj.Location = resolvePieceLocationCode(itemObj, woMeta);
+          return itemObj;
+        });
       } else if (savedWo) {
         woMeta = {
-          WO_ID: savedWo.WO_ID,
-          PRJ_ID: savedWo.PRJ_ID || '',
-          Project_Name: savedWo.Project_Name || ''
+          WO_ID: buildPieceQrPayload(savedWo.WO_ID),
+          PRJ_ID: String(savedWo.PRJ_ID || '').trim(),
+          Project_Name: findProjectName(savedWo.PRJ_ID, savedWo.Project_Name),
+          Work_Type: String(savedWo.Work_Type || '').trim(),
+          Default_Block: String(savedWo.Default_Block || '').trim(),
+          Ship_To: String(savedWo.Ship_To || '').trim()
         };
         lines = (APP.details || [])
           .filter(d => String(d.WO_ID) === String(savedWo.WO_ID))
           .sort((a, b) => (Number(a.Seq) || 0) - (Number(b.Seq) || 0))
-          .map((d, idx) => ({
-            key: d.Detail_ID || ('SEQ-' + (idx + 1)),
-            Detail_ID: d.Detail_ID || ('SEQ-' + (idx + 1)),
-            Seq: Number(d.Seq) || (idx + 1),
-            ItemCode: d.ItemCode || '',
-            Description: d.Description || '',
-            Width_mm: Math.round(Number(d.Width_mm) || 0),
-            Height_mm: Math.round(Number(d.Height_mm) || 0),
-            Qty: Math.max(1, Math.round(Number(d.Qty) || 1)),
-            Block: d.Block || savedWo.Default_Block || ''
-          }));
+          .map((d, idx) => {
+            const wMm = Math.round(Number(d.Width_mm) || 0);
+            const hMm = Math.round(Number(d.Height_mm) || 0);
+            const qty = Math.max(1, Math.round(Number(d.Qty) || 1));
+            const pieceSqm = calcLineSqm(wMm, hMm, 1);
+            const lineSqm = Number(d.Area_Sqm) > 0 ? Number(d.Area_Sqm) : calcLineSqm(wMm, hMm, qty);
+            const itemObj = {
+              key: d.Detail_ID || ('SEQ-' + (idx + 1)),
+              Detail_ID: d.Detail_ID || ('SEQ-' + (idx + 1)),
+              Seq: Number(d.Seq) || (idx + 1),
+              ItemCode: String(d.ItemCode || '').trim(),
+              Description: String(d.Description || '').trim(),
+              Item_Category: String(d.Item_Category || '').trim(),
+              Width_mm: wMm,
+              Height_mm: hMm,
+              Qty: qty,
+              Piece_Sqm: pieceSqm,
+              Area_Sqm: lineSqm,
+              Block: String(d.Block || savedWo.Default_Block || '').trim(),
+              Remark: String(d.Remark || '').trim()
+            };
+            itemObj.Category = resolvePieceLabelCategory(itemObj, woMeta);
+            itemObj.Location = resolvePieceLocationCode(itemObj, woMeta);
+            return itemObj;
+          });
       }
 
       if (!woMeta || lines.length === 0) {
-        return showToast('No Work Order lines available to print QR labels.', 'warn');
+        return showToast('No Work Order lines available to print Piece QR labels.', 'warn');
       }
 
       const prev = APP.qrLabelModal || {};
@@ -7539,7 +7503,7 @@
       APP.qrLabelModal = {
         open: true,
         wo: woMeta,
-        size: prev.size || '50x30',
+        size: prev.size || '60x40',
         countMode: countMode,
         logPrint: prev.logPrint !== false,
         lines: lines.map(ln => Object.assign({}, ln, {
@@ -7591,6 +7555,12 @@
       renderQrLabelPrintModal();
     }
 
+    function selectOnlyQrLabelLine(idx) {
+      if (!APP.qrLabelModal || !APP.qrLabelModal.lines[idx]) return;
+      APP.qrLabelModal.lines.forEach((ln, i) => { ln.selected = (i === idx); });
+      renderQrLabelPrintModal();
+    }
+
     function setQrLabelLineCopies(idx, val) {
       if (!APP.qrLabelModal || !APP.qrLabelModal.lines[idx]) return;
       const n = Math.max(1, Math.min(500, Math.round(Number(val) || 1)));
@@ -7599,33 +7569,45 @@
       renderQrLabelPrintModal();
     }
 
+    function printSingleLineQrLabels(idx) {
+      if (!APP.qrLabelModal || !APP.qrLabelModal.lines[idx]) return;
+      executeQrLabelPrint(idx);
+    }
+
     function buildSingleQrLabelCardHtml(woMeta, ln, copyIdx, totalCopies, qrDataUrl, size) {
       const cfgMap = {
-        '50x30': { qr: '22mm', title: '8pt', meta: '6.8pt', lh: '1.22' },
-        '60x40': { qr: '28mm', title: '9.5pt', meta: '7.8pt', lh: '1.25' },
-        '80x40': { qr: '31mm', title: '11pt', meta: '8.5pt', lh: '1.28' },
-        '90x50': { qr: '38mm', title: '12.5pt', meta: '9.5pt', lh: '1.3' },
-        'a4':    { qr: '24mm', title: '9.5pt', meta: '7.8pt', lh: '1.25' }
+        '50x30': { qr: '21mm', woFs: '7.5pt', badgeFs: '7.5pt', catFs: '6.2pt', metaFs: '6.3pt', dimFs: '6.8pt', lh: '1.18' },
+        '60x40': { qr: '26mm', woFs: '8.8pt', badgeFs: '8.8pt', catFs: '7pt',   metaFs: '7.2pt', dimFs: '7.8pt', lh: '1.22' },
+        '80x40': { qr: '30mm', woFs: '10pt',  badgeFs: '10pt',  catFs: '7.6pt', metaFs: '8pt',   dimFs: '8.8pt', lh: '1.24' },
+        '90x50': { qr: '36mm', woFs: '11.5pt',badgeFs: '11.5pt',catFs: '8.5pt', metaFs: '8.8pt', dimFs: '9.8pt', lh: '1.26' },
+        'a4':    { qr: '23mm', woFs: '8.5pt', badgeFs: '8.5pt', catFs: '6.8pt', metaFs: '7pt',   dimFs: '7.6pt', lh: '1.22' }
       };
-      const cfg = cfgMap[size] || cfgMap['50x30'];
-      const qrPx = cfg.qr;
-      const titleFs = cfg.title;
-      const metaFs = cfg.meta;
-      const dimText = ln.Width_mm + '×' + ln.Height_mm + ' mm';
+      const cfg = cfgMap[size] || cfgMap['60x40'];
+      const catLabel = ln.Category || resolvePieceLabelCategory(ln, woMeta);
+      const projDisplay = woMeta.Project_Name || woMeta.PRJ_ID || '—';
+      const locCode = ln.Location || ln.Block || ln.ItemCode || '';
+      const hasDim = (ln.Width_mm > 0 || ln.Height_mm > 0);
+      const dimText = hasDim ? (ln.Width_mm + ' × ' + ln.Height_mm + ' mm') : '—';
+      const sqmStr = formatSqmCompact(ln.Piece_Sqm > 0 ? ln.Piece_Sqm : ln.Area_Sqm);
+      const sizeWithSqm = sqmStr ? (dimText + ' · ' + sqmStr + ' m²') : dimText;
+      const itemSub = (ln.ItemCode && ln.ItemCode !== locCode) ? ln.ItemCode : '';
       return `
         <div class="qr-lbl-card">
           <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-            ${qrDataUrl ? '<img src="' + qrDataUrl + '" alt="QR" style="width:' + qrPx + ';height:' + qrPx + ';display:block;">' : ''}
+            ${qrDataUrl ? '<img src="' + qrDataUrl + '" alt="QR" style="width:' + cfg.qr + ';height:' + cfg.qr + ';display:block;">' : ''}
           </div>
           <div style="flex:1 1 auto;min-width:0;line-height:${cfg.lh};overflow:hidden;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;">
-              <strong style="font-family:monospace;font-size:${titleFs};color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(woMeta.WO_ID)}</strong>
-              <span style="font-family:monospace;font-size:${metaFs};font-weight:800;border:1px solid #0f172a;border-radius:3px;padding:0 3px;white-space:nowrap;">${copyIdx}/${totalCopies}</span>
+              <strong style="font-family:monospace;font-size:${cfg.woFs};font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(woMeta.WO_ID)}</strong>
+              <span class="qr-piece-badge" style="font-family:monospace;font-size:${cfg.badgeFs};font-weight:900;background:#0f172a;color:#ffffff;border:1px solid #0f172a;border-radius:3px;padding:0.5px 4px;white-space:nowrap;">${copyIdx}/${totalCopies}</span>
             </div>
-            <div style="font-family:monospace;font-size:${titleFs};font-weight:800;color:#1d4ed8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${esc(ln.ItemCode || '—')}</div>
-            <div style="font-family:monospace;font-size:${metaFs};font-weight:800;color:#0f172a;margin-top:1px;">${esc(dimText)}</div>
-            <div style="font-family:monospace;font-size:${metaFs};color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${esc(ln.Detail_ID)}${ln.Block ? (' · ' + esc(ln.Block)) : ''}</div>
-            ${woMeta.PRJ_ID ? '<div style="font-size:' + metaFs + ';color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(woMeta.PRJ_ID) + '</div>' : ''}
+            <div style="display:flex;align-items:center;gap:3px;margin-top:1.5px;overflow:hidden;">
+              <span class="qr-cat-badge" style="font-family:monospace;font-size:${cfg.catFs};font-weight:900;letter-spacing:0.03em;border:1px solid #1e293b;background:#f1f5f9;color:#0f172a;border-radius:2.5px;padding:0 3px;white-space:nowrap;flex-shrink:0;">${esc(catLabel)}</span>
+              ${locCode ? '<span style="font-family:monospace;font-size:' + cfg.metaFs + ';font-weight:900;color:#1d4ed8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(locCode) + '</span>' : ''}
+            </div>
+            <div style="font-size:${cfg.metaFs};font-weight:700;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1.5px;" title="${esc(projDisplay)}">${esc(projDisplay)}</div>
+            <div style="font-family:monospace;font-size:${cfg.dimFs};font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1.5px;">${esc(sizeWithSqm)}</div>
+            ${itemSub ? '<div style="font-family:monospace;font-size:' + cfg.catFs + ';color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">' + esc(itemSub) + '</div>' : ''}
           </div>
         </div>
       `;
@@ -7641,11 +7623,24 @@
       const allSelected = st.lines.length > 0 && selectedLines.length === st.lines.length;
 
       const previewLine = selectedLines[0] || st.lines[0];
-      const previewPayload = previewLine
-        ? buildMaterialQrPayload(st.wo.WO_ID, previewLine.Detail_ID, st.wo.PRJ_ID, previewLine.ItemCode, previewLine.Width_mm, previewLine.Height_mm)
-        : '';
-      const previewQr = previewPayload ? buildQrDataUrl(previewPayload, 110) : '';
+      const baseWoQrPayload = buildPieceQrPayload(st.wo.WO_ID);
+      const previewQr = baseWoQrPayload ? buildQrDataUrl(baseWoQrPayload, 120) : '';
       const previewCopies = previewLine ? Math.max(1, Number(previewLine.copies) || 1) : 1;
+      const previewProj = st.wo.Project_Name || st.wo.PRJ_ID || '—';
+      const previewLoc = previewLine ? (previewLine.Location || previewLine.Block || previewLine.ItemCode || '—') : '—';
+      const previewSqm = previewLine ? formatSqmCompact(previewLine.Piece_Sqm > 0 ? previewLine.Piece_Sqm : previewLine.Area_Sqm) : '';
+      const previewDim = previewLine && (previewLine.Width_mm > 0 || previewLine.Height_mm > 0)
+        ? (previewLine.Width_mm + ' × ' + previewLine.Height_mm + ' mm' + (previewSqm ? (' · ' + previewSqm + ' m²') : ''))
+        : '—';
+
+      const seqChips = [];
+      const maxChips = Math.min(previewCopies, 6);
+      for (let i = 1; i <= maxChips; i++) {
+        seqChips.push('<span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-extrabold">' + i + '/' + previewCopies + '</span>');
+      }
+      if (previewCopies > 6) {
+        seqChips.push('<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px] font-bold">… ' + previewCopies + '/' + previewCopies + '</span>');
+      }
 
       const sizeOpts = [
         { id: '50x30', label: '50×30 mm', sub: 'Thermal' },
@@ -7661,33 +7656,59 @@
         </button>
       `).join('');
 
-      const rowsHtml = st.lines.map((ln, idx) => `
-        <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs ${ln.selected ? '' : 'opacity-50'}">
-          <td class="px-2.5 py-2 text-center">
-            <input type="checkbox" ${ln.selected ? 'checked' : ''} onchange="toggleQrLabelLine(${idx}, this.checked)" class="w-4 h-4 accent-indigo-600 cursor-pointer">
-          </td>
-          <td class="px-2 py-2 font-mono font-bold text-slate-500 text-center">#${ln.Seq}</td>
-          <td class="px-2 py-2 font-mono font-bold text-slate-700 whitespace-nowrap">${esc(ln.Detail_ID)}</td>
-          <td class="px-2 py-2 font-mono font-extrabold text-blue-800 whitespace-nowrap">${esc(ln.ItemCode || '—')}</td>
-          <td class="px-2 py-2 font-mono font-bold text-slate-700 whitespace-nowrap">${ln.Width_mm} × ${ln.Height_mm} mm</td>
-          <td class="px-2 py-2 font-mono font-bold text-center text-slate-600">${ln.Qty}</td>
-          <td class="px-2 py-2 text-center w-24">
-            <input type="number" min="1" max="500" value="${ln.copies}" onchange="setQrLabelLineCopies(${idx}, this.value)"
-              class="erp-input min-h-[34px] text-center font-mono font-extrabold text-xs text-indigo-900">
-          </td>
-        </tr>
-      `).join('');
+      const getCatPillClass = (cat) => {
+        const c = String(cat || '').toUpperCase();
+        if (c.indexOf('GLASS') !== -1) return 'bg-cyan-100 text-cyan-900 border-cyan-300';
+        if (c.indexOf('FRAME') !== -1 || c.indexOf('ALUM') !== -1) return 'bg-amber-100 text-amber-900 border-amber-300';
+        return 'bg-slate-100 text-slate-800 border-slate-300';
+      };
+
+      const rowsHtml = st.lines.map((ln, idx) => {
+        const lineSqm = formatSqmCompact(ln.Piece_Sqm > 0 ? ln.Piece_Sqm : ln.Area_Sqm);
+        const dimCell = (ln.Width_mm > 0 || ln.Height_mm > 0)
+          ? (ln.Width_mm + ' × ' + ln.Height_mm + ' mm' + (lineSqm ? (' <span class="text-slate-400">(' + lineSqm + ' m²)</span>') : ''))
+          : '—';
+        return `
+          <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs ${ln.selected ? '' : 'opacity-50'}">
+            <td class="px-2.5 py-2 text-center">
+              <input type="checkbox" ${ln.selected ? 'checked' : ''} onchange="toggleQrLabelLine(${idx}, this.checked)" class="w-4 h-4 accent-indigo-600 cursor-pointer">
+            </td>
+            <td class="px-2 py-2 font-mono font-bold text-slate-500 text-center">#${ln.Seq}</td>
+            <td class="px-2 py-2 whitespace-nowrap">
+              <span class="inline-block px-1.5 py-0.5 rounded border font-mono text-[10.5px] font-extrabold ${getCatPillClass(ln.Category)}">${esc(ln.Category)}</span>
+            </td>
+            <td class="px-2 py-2 max-w-[200px]">
+              <div class="font-mono font-extrabold text-blue-800 truncate">${esc(ln.Location || ln.ItemCode || '—')}</div>
+              ${ln.Description ? '<div class="text-[10.5px] text-slate-500 truncate kh" title="' + esc(ln.Description) + '">' + esc(ln.Description) + '</div>' : ''}
+            </td>
+            <td class="px-2 py-2 font-mono font-bold text-slate-700 whitespace-nowrap">${dimCell}</td>
+            <td class="px-2 py-2 font-mono font-bold text-center text-slate-600">${ln.Qty}</td>
+            <td class="px-2 py-2 text-center w-24">
+              <input type="number" min="1" max="500" value="${ln.copies}" onchange="setQrLabelLineCopies(${idx}, this.value)"
+                title="Editable piece count N (generates 1/N .. N/N)"
+                class="erp-input min-h-[34px] text-center font-mono font-extrabold text-xs text-indigo-900">
+            </td>
+            <td class="px-2 py-2 text-right whitespace-nowrap">
+              <button type="button" onclick="printSingleLineQrLabels(${idx})"
+                title="Print only this line (${ln.copies} sticker${ln.copies === 1 ? '' : 's'}: 1/${ln.copies}..${ln.copies}/${ln.copies})"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-700 text-white font-mono text-[11px] font-extrabold transition">
+                🖨️ 1/${ln.copies}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
 
       container.innerHTML = `
         <div class="bg-slate-900 text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-base">🏷️</span>
-              <h3 class="font-extrabold text-sm sm:text-base truncate">Material QR Label Print</h3>
+              <h3 class="font-extrabold text-sm sm:text-base truncate">Print Piece QR Labels (1/N)</h3>
               <span class="px-2 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 font-mono text-xs font-extrabold text-indigo-200">${esc(st.wo.WO_ID)}</span>
-              ${st.wo.PRJ_ID ? '<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-mono text-[11px] text-cyan-300">' + esc(st.wo.PRJ_ID) + '</span>' : ''}
+              ${previewProj !== '—' ? '<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 truncate max-w-[240px]">' + esc(previewProj) + '</span>' : ''}
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">Isolated label print (A4 WO layout stays intact) · QR encodes WO | Detail_ID | Project | ItemCode | W1×H1</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Every sticker QR encodes base <strong class="font-mono text-white">${esc(baseWoQrPayload)}</strong> so scanning any piece opens this exact WO in Shop-Floor · Master A4 WO print stays unchanged.</p>
           </div>
           <button type="button" onclick="closeQrLabelPrintModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-2xl leading-none flex items-center justify-center shrink-0">×</button>
         </div>
@@ -7696,65 +7717,75 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div class="md:col-span-7 bg-white rounded-xl border border-slate-200 p-3 space-y-3">
               <div>
-                <div class="erp-label mb-1.5">1. Label Size</div>
+                <div class="erp-label mb-1.5">1. Thermal / Sheet Label Size</div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">${sizeOpts}</div>
               </div>
               <div>
-                <div class="erp-label mb-1.5">2. Label Count Mode</div>
+                <div class="erp-label mb-1.5">2. Piece Count Mode (Default N per Line)</div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="setQrLabelCountMode('per_piece')"
                     class="px-3 py-2 rounded-xl border text-xs font-extrabold transition ${st.countMode === 'per_piece' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
-                    Per Piece (Qty · 1/N)
+                    Per Piece (1/N · Line Qty)
                   </button>
                   <button type="button" onclick="setQrLabelCountMode('per_line')"
                     class="px-3 py-2 rounded-xl border text-xs font-extrabold transition ${st.countMode === 'per_line' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
-                    Per Line (1 Each)
+                    Per Line (1/1 Each)
                   </button>
                 </div>
               </div>
             </div>
 
             <div class="md:col-span-5 bg-white rounded-xl border border-slate-200 p-3 flex flex-col justify-between">
-              <div class="erp-label mb-1.5">Live Preview (${esc(st.size.toUpperCase())})</div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="erp-label mb-0">Live Sticker Preview (${esc(st.size.toUpperCase())})</div>
+                <span class="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">QR = ${esc(baseWoQrPayload)}</span>
+              </div>
               <div class="flex-1 flex items-center justify-center bg-slate-100 rounded-lg border border-dashed border-slate-300 p-2.5">
                 ${previewLine ? `
-                  <div class="bg-white border border-slate-300 rounded-md p-2 shadow-2xs flex items-center gap-2.5 w-full max-w-[260px]">
+                  <div class="bg-white border-2 border-slate-800 rounded-md p-2 shadow-2xs flex items-center gap-2.5 w-full max-w-[290px]">
                     ${previewQr ? '<img src="' + previewQr + '" alt="QR Preview" class="w-16 h-16 shrink-0">' : ''}
                     <div class="min-w-0 flex-1 leading-tight">
                       <div class="flex items-center justify-between gap-1">
-                        <span class="font-mono text-xs font-extrabold text-slate-900 truncate">${esc(st.wo.WO_ID)}</span>
-                        <span class="font-mono text-[10px] font-extrabold border border-slate-800 rounded px-1 shrink-0">1/${previewCopies}</span>
+                        <span class="font-mono text-xs font-black text-slate-900 truncate">${esc(st.wo.WO_ID)}</span>
+                        <span class="font-mono text-[11px] font-black bg-slate-900 text-white rounded px-1.5 py-0.5 shrink-0">1/${previewCopies}</span>
                       </div>
-                      <div class="font-mono text-xs font-extrabold text-blue-700 truncate mt-0.5">${esc(previewLine.ItemCode || '—')}</div>
-                      <div class="font-mono text-[11px] font-extrabold text-slate-800 mt-0.5">${previewLine.Width_mm}×${previewLine.Height_mm} mm</div>
-                      <div class="font-mono text-[10px] text-slate-500 truncate">${esc(previewLine.Detail_ID)}</div>
+                      <div class="flex items-center gap-1.5 mt-1">
+                        <span class="font-mono text-[10px] font-black border border-slate-800 bg-slate-100 text-slate-900 rounded px-1 shrink-0">${esc(previewLine.Category)}</span>
+                        <span class="font-mono text-[11px] font-extrabold text-blue-700 truncate">${esc(previewLoc)}</span>
+                      </div>
+                      <div class="text-[10.5px] font-bold text-slate-700 truncate mt-0.5">${esc(previewProj)}</div>
+                      <div class="font-mono text-[11px] font-black text-slate-900 truncate mt-0.5">${esc(previewDim)}</div>
                     </div>
                   </div>
                 ` : '<span class="text-xs text-slate-400">No line selected</span>'}
               </div>
-              <div class="text-[10px] font-mono text-slate-400 truncate mt-1.5" title="${esc(previewPayload)}">QR: ${esc(previewPayload)}</div>
+              <div class="flex items-center gap-1 flex-wrap mt-2">
+                <span class="text-[10px] font-bold text-slate-500 mr-0.5">Sequence:</span>
+                ${seqChips.join('')}
+              </div>
             </div>
           </div>
 
           <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div class="px-3 py-2 bg-slate-800 text-white text-xs font-bold flex items-center justify-between gap-2">
+            <div class="px-3 py-2 bg-slate-800 text-white text-xs font-bold flex items-center justify-between gap-2 flex-wrap">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" ${allSelected ? 'checked' : ''} onchange="toggleQrLabelSelectAll(this.checked)" class="w-4 h-4 accent-indigo-400">
-                <span>Select Lines (${selectedLines.length}/${st.lines.length})</span>
+                <span>Select Lines for Batch Print (${selectedLines.length}/${st.lines.length})</span>
               </label>
-              <span class="font-mono text-cyan-300">Total: ${totalLabels} label(s)</span>
+              <span class="font-mono text-cyan-300">Batch Total: ${totalLabels} sticker${totalLabels === 1 ? '' : 's'}</span>
             </div>
-            <div class="overflow-x-auto max-h-60 overflow-y-auto">
+            <div class="overflow-x-auto max-h-64 overflow-y-auto">
               <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-[10.5px] uppercase text-slate-600 border-b border-slate-200 sticky top-0">
+                <thead class="bg-slate-100 text-[10.5px] uppercase text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th class="px-2.5 py-2 text-center w-10">✓</th>
                     <th class="px-2 py-2 text-center w-10">#</th>
-                    <th class="px-2 py-2">Detail ID</th>
-                    <th class="px-2 py-2">ItemCode</th>
-                    <th class="px-2 py-2">W1 × H1</th>
+                    <th class="px-2 py-2">Category</th>
+                    <th class="px-2 py-2">Location / Window Code</th>
+                    <th class="px-2 py-2">Size (W × H · m²)</th>
                     <th class="px-2 py-2 text-center">Qty</th>
-                    <th class="px-2 py-2 text-center">Copies</th>
+                    <th class="px-2 py-2 text-center">Pieces (N)</th>
+                    <th class="px-2 py-2 text-right">Single Line</th>
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -7772,29 +7803,32 @@
             <button type="button" onclick="closeQrLabelPrintModal()" class="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
             <button type="button" onclick="executeQrLabelPrint()" ${totalLabels <= 0 ? 'disabled' : ''}
               class="min-h-[42px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold shadow-sm transition">
-              🖨️ Print ${totalLabels} Label${totalLabels === 1 ? '' : 's'}
+              🖨️ Print Selected (${totalLabels} Sticker${totalLabels === 1 ? '' : 's'})
             </button>
           </div>
         </div>
       `;
     }
 
-    function executeQrLabelPrint() {
+    function executeQrLabelPrint(onlyLineIdx) {
       const st = APP.qrLabelModal;
       if (!st) return;
-      const selectedLines = st.lines.filter(ln => ln.selected && (Number(ln.copies) || 0) > 0);
-      if (selectedLines.length === 0) {
-        return showToast('Select at least one line item to print QR labels.', 'warn');
+      const targetLines = (typeof onlyLineIdx === 'number' && st.lines[onlyLineIdx])
+        ? [st.lines[onlyLineIdx]]
+        : st.lines.filter(ln => ln.selected && (Number(ln.copies) || 0) > 0);
+      if (targetLines.length === 0) {
+        return showToast('Select at least one line item to print Piece QR labels.', 'warn');
       }
 
       const cardsHtml = [];
       let totalLabels = 0;
-      const qrPxMap = { '50x30': 120, '60x40': 150, '80x40': 180, '90x50': 220, 'a4': 150 };
-      const qrPxSize = qrPxMap[st.size] || 150;
-      selectedLines.forEach(ln => {
+      const qrPxMap = { '50x30': 130, '60x40': 160, '80x40': 190, '90x50': 230, 'a4': 160 };
+      const qrPxSize = qrPxMap[st.size] || 160;
+      const baseWoPayload = buildPieceQrPayload(st.wo.WO_ID);
+      const qrDataUrl = buildQrDataUrl(baseWoPayload, qrPxSize);
+
+      targetLines.forEach(ln => {
         const copies = Math.max(1, Math.min(500, Math.round(Number(ln.copies) || 1)));
-        const payload = buildMaterialQrPayload(st.wo.WO_ID, ln.Detail_ID, st.wo.PRJ_ID, ln.ItemCode, ln.Width_mm, ln.Height_mm);
-        const qrDataUrl = buildQrDataUrl(payload, qrPxSize);
         for (let c = 1; c <= copies; c++) {
           cardsHtml.push(buildSingleQrLabelCardHtml(st.wo, ln, c, copies, qrDataUrl, st.size));
           totalLabels++;
@@ -7813,7 +7847,7 @@
         '90x50': '@media print { @page { size: 90mm 50mm; margin: 0; } }',
         'a4':    '@media print { @page { size: A4 portrait; margin: 8mm; } }'
       };
-      const pageRule = pageRuleMap[st.size] || pageRuleMap['50x30'];
+      const pageRule = pageRuleMap[st.size] || pageRuleMap['60x40'];
 
       if (styleEl) styleEl.textContent = pageRule;
       if (document.body && document.body.classList) document.body.classList.add('printing-qr-labels');
@@ -7830,18 +7864,18 @@
       }, 150);
 
       if (st.logPrint && isUserLoggedIn()) {
-        const summary = selectedLines.map(ln => ln.Detail_ID + ':' + ln.ItemCode + 'x' + ln.copies).join(', ');
+        const summary = targetLines.map(ln => ln.Detail_ID + ':' + (ln.Category || ln.ItemCode || 'ITEM') + 'x' + ln.copies).join(', ');
         runServer('logQrLabelPrint', {
           WO_ID: st.wo.WO_ID,
           PRJ_ID: st.wo.PRJ_ID,
           Label_Size: st.size,
-          Count_Mode: st.countMode,
-          Selected_Lines: selectedLines.length,
+          Count_Mode: typeof onlyLineIdx === 'number' ? 'single_line' : st.countMode,
+          Selected_Lines: targetLines.length,
           Total_Labels: totalLabels,
           Detail_Summary: summary
         }).then(res => {
           if (res && res.ok) {
-            showToast('🏷️ Logged ' + totalLabels + ' QR label(s) for ' + st.wo.WO_ID, 'success');
+            showToast('🏷️ Logged ' + totalLabels + ' Piece QR label(s) for ' + st.wo.WO_ID, 'success');
           }
         }).catch(() => {});
       }
@@ -10082,7 +10116,7 @@
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2">
             ${hasPermission('label.print_qr') ? `<button type="button" id="btn-modal-qr-labels" onclick="openQrLabelPrintModal('${esc(wo.WO_ID)}', false)"
-              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">🏷️ QR Labels</button>` : ''}
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">🏷️ Piece QR (1/N)</button>` : ''}
             ${canReworkWo ? '<button type="button" id="btn-wo-rework-completed" onclick="toggleWoCompletedReworkPanel()" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs">↩ Rework WO</button>' : ''}
             ${canAccessTab('create-wo') ? '<button type="button" onclick="closeWoTransferModal(); loadWoIntoForm(\'' + esc(wo.WO_ID) + '\');" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">' + esc(t('modal_erp_editor')) + '</button>' : ''}
             <button type="button" onclick="closeWoTransferModal()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">${esc(t('modal_done_close'))}</button>
@@ -11075,6 +11109,8 @@
                   class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition">📦 Transfer</button>
                 <button type="button" title="Print A4 Work Order (Barcode + QR)" onclick="printWoById('${esc(w.WO_ID)}')"
                   class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">🖨 Print</button>
+                ${hasPermission('label.print_qr') ? `<button type="button" title="Print Piece QR Labels (1/N)" onclick="openQrLabelPrintModal('${esc(w.WO_ID)}', false)"
+                  class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">🏷️ 1/N</button>` : ''}
               </div>
             </td>
           </tr>
@@ -11190,6 +11226,7 @@
                 <button type="button" onclick="openWoTransferModal('${esc(w.WO_ID)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition">📦 Transfer</button>
                 <button type="button" onclick="loadWoIntoForm('${esc(w.WO_ID)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition">✏️ Edit</button>
                 <button type="button" onclick="printWoById('${esc(w.WO_ID)}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">🖨 Print</button>
+                ${hasPermission('label.print_qr') ? `<button type="button" title="Print Piece QR Labels (1/N)" onclick="openQrLabelPrintModal('${esc(w.WO_ID)}', false)" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">🏷️ 1/N</button>` : ''}
               </div>
             </div>
           </div>
