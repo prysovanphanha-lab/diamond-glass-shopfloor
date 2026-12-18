@@ -1634,6 +1634,141 @@
   </script>
 
 
+  <!-- Standalone GitHub Pages Drop-in google.script.run Polyfill / Fetch Adapter -->
+  <script>
+    (function initGasFetchPolyfill() {
+      if (window.google && window.google.script && window.google.script.run) return;
+      var GAS_API_URL = "https://script.google.com/macros/s/AKfycbwS1hKOEs13hZMQQjy-HmKh-IDaMXqL_wqM_eRCNFJIPjWQUj7NFdfiuRVmabSJPyCvfw/exec";
+      var TOKEN_KEY = "wo_erp_api_token_v1";
+      var SESSION_KEY = "wo_erp_auth_session_v1";
+      var NON_LOGOUT_ACTIONS = {
+        loginUser: true,
+        logoutUser: true,
+        getNextWoId: true,
+        saveUserLanguage: true,
+        submitStageAction: true,
+        submitStageTransfer: true,
+        transitionDetailStages: true
+      };
+
+      function readStoredToken() {
+        try {
+          var direct = String(localStorage.getItem(TOKEN_KEY) || "").trim();
+          if (direct) return direct;
+          var rawSess = localStorage.getItem(SESSION_KEY);
+          if (rawSess) {
+            var parsed = JSON.parse(rawSess);
+            if (parsed && parsed.token) return String(parsed.token).trim();
+          }
+        } catch (e) {}
+        return "";
+      }
+      function saveStoredToken(tok) {
+        try {
+          if (tok) localStorage.setItem(TOKEN_KEY, String(tok));
+        } catch (e) {}
+      }
+      function clearStoredToken() {
+        try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      }
+
+      function resolveTokenForCall(args) {
+        var stored = readStoredToken();
+        if (stored) return stored;
+        if (Array.isArray(args) && args.length > 0) {
+          if (args[0] && typeof args[0] === "object" && (args[0]._token || args[0].token)) {
+            return String(args[0]._token || args[0].token).trim();
+          }
+          for (var i = 0; i < args.length; i++) {
+            if (typeof args[i] === "string" && args[i].indexOf("SES-") === 0) {
+              return args[i].trim();
+            }
+          }
+        }
+        return "";
+      }
+
+      function createRunner(successHandler, failureHandler, userObject) {
+        var base = {
+          withSuccessHandler: function (fn) {
+            return createRunner(typeof fn === "function" ? fn : null, failureHandler, userObject);
+          },
+          withFailureHandler: function (fn) {
+            return createRunner(successHandler, typeof fn === "function" ? fn : null, userObject);
+          },
+          withUserObject: function (obj) {
+            return createRunner(successHandler, failureHandler, obj);
+          }
+        };
+        return new Proxy(base, {
+          get: function (target, prop) {
+            if (prop in target || typeof prop === "symbol") return target[prop];
+            var action = String(prop);
+            return function () {
+              var args = Array.prototype.slice.call(arguments);
+              var token = (action === "loginUser") ? "" : resolveTokenForCall(args);
+              if (action === "logoutUser") clearStoredToken();
+              fetch(GAS_API_URL, {
+                method: "POST",
+                redirect: "follow",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action: action, token: token, args: args })
+              })
+                .then(function (resp) {
+                  if (!resp.ok) throw new Error("HTTP " + resp.status + " " + resp.statusText);
+                  return resp.text();
+                })
+                .then(function (text) {
+                  var envelope;
+                  try {
+                    envelope = JSON.parse(text);
+                  } catch (parseErr) {
+                    throw new Error("Invalid JSON response from API.");
+                  }
+                  var hasData = envelope && Object.prototype.hasOwnProperty.call(envelope, "data");
+                  var rpcResult = hasData ? envelope.data : envelope;
+                  if (action === "loginUser") {
+                    var newTok = (envelope && envelope.token) || (rpcResult && rpcResult.token) || "";
+                    if (newTok && ((envelope && (envelope.success || envelope.ok)) || (rpcResult && rpcResult.ok))) {
+                      saveStoredToken(newTok);
+                    }
+                  }
+                  var isTransient = Boolean((envelope && envelope.transient) || (rpcResult && rpcResult.transient));
+                  var isAuthReq = Boolean((envelope && envelope.authRequired === true) || (rpcResult && rpcResult.authRequired === true));
+                  if (isAuthReq && !isTransient && !NON_LOGOUT_ACTIONS[action]) {
+                    var curTok = readStoredToken();
+                    if (!curTok || curTok === token) clearStoredToken();
+                  }
+                  var finalPayload = (rpcResult !== undefined && rpcResult !== null)
+                    ? rpcResult
+                    : {
+                        ok: Boolean(envelope && (envelope.success || envelope.ok)),
+                        authRequired: isAuthReq,
+                        transient: isTransient,
+                        errorCode: (envelope && envelope.errorCode) || "",
+                        forbidden: Boolean(envelope && envelope.forbidden),
+                        message: (envelope && (envelope.message || envelope.error)) || "Request failed."
+                      };
+                  if (typeof successHandler === "function") {
+                    successHandler(finalPayload, userObject);
+                  }
+                })
+                .catch(function (err) {
+                  if (typeof failureHandler === "function") {
+                    failureHandler(err instanceof Error ? err : new Error(String(err || "Network error")), userObject);
+                  }
+                });
+            };
+          }
+        });
+      }
+
+      window.google = window.google || {};
+      window.google.script = window.google.script || {};
+      window.google.script.run = createRunner(null, null, undefined);
+    })();
+  </script>
+
   <script>
     const MIXED_WORK_TYPE = 'Mixed (Auto by Item)';
     const BADGE_PALETTE = [
