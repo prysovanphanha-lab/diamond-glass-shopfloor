@@ -4523,13 +4523,18 @@
         APP.tab = getDefaultTabForUser(res.user);
         hideLoginScreen();
         updateHeaderUserBadge();
+        const hydratedAfterLogin = hydrateFromOfflineDataCache();
+        if (hydratedAfterLogin) {
+          reapplyPendingQueueOptimistically();
+          populateMasterDatalists();
+        }
         renderApp();
         showToast(t('login_welcome', { name: res.user.fullName || res.user.username, role: res.user.role }), 'success');
         setConnectionStatus(isDeviceOnline() ? 'live' : 'offline');
         if (getOfflineSyncQueue().length > 0) {
           scheduleOfflineSync(200);
         }
-        await loadData(false);
+        loadData(false, null, hydratedAfterLogin);
       } catch (err) {
         if (errBox) {
           errBox.textContent = err.message || 'Sign in failed.';
@@ -4682,8 +4687,11 @@
         APP.tab = getDefaultTabForUser(saved.user);
         hideLoginScreen();
         updateHeaderUserBadge();
-        hydrateFromOfflineDataCache();
+        const hydratedOnBoot = hydrateFromOfflineDataCache();
         reapplyPendingQueueOptimistically();
+        if (hydratedOnBoot) {
+          populateMasterDatalists();
+        }
         renderApp();
         setConnectionStatus(isDeviceOnline() ? 'live' : 'offline');
         if (isDeviceOnline()) {
@@ -4691,12 +4699,13 @@
           if (getOfflineSyncQueue().length > 0) {
             flushOfflineSyncQueue(false);
           } else {
-            loadData(false, null, true);
+            loadData(false, null, hydratedOnBoot);
           }
         }
       } else if (saved && saved.token) {
         APP.auth = { token: saved.token, user: null, expiresAt: 0 };
-        loadData(false);
+        const hydratedLegacy = hydrateFromOfflineDataCache();
+        loadData(false, null, hydratedLegacy);
       } else {
         showLoginScreen('');
       }
@@ -4765,8 +4774,50 @@
       const ov = document.getElementById('loading-overlay');
       const txt = document.getElementById('loading-text');
       if (msg && txt) txt.textContent = msg;
-      ov.classList.toggle('hidden', !show);
-      ov.classList.toggle('flex', show);
+      if (ov) {
+        ov.classList.toggle('hidden', !show);
+        ov.classList.toggle('flex', show);
+      }
+    }
+
+    let bgSyncPillActiveCount = 0;
+    function setBgSyncIndicator(show, label) {
+      if (show) {
+        bgSyncPillActiveCount++;
+      } else {
+        bgSyncPillActiveCount = Math.max(0, bgSyncPillActiveCount - 1);
+      }
+      const visible = bgSyncPillActiveCount > 0;
+      let pill = document.getElementById('bg-sync-pill');
+      if (!pill && visible && document.body) {
+        pill = document.createElement('div');
+        pill.id = 'bg-sync-pill';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'polite');
+        pill.className = 'fixed top-3 right-3 z-[80] pointer-events-none inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg border border-sky-400/40 backdrop-blur-sm transition-opacity duration-200';
+        pill.innerHTML = '<span class="w-2.5 h-2.5 rounded-full border-2 border-sky-300/40 border-t-sky-300 animate-spin shrink-0"></span><span id="bg-sync-pill-text">Syncing...</span>';
+        document.body.appendChild(pill);
+      }
+      if (!pill) return;
+      const txtEl = document.getElementById('bg-sync-pill-text');
+      if (txtEl && label) txtEl.textContent = label;
+      pill.classList.toggle('hidden', !visible);
+      pill.classList.toggle('inline-flex', visible);
+    }
+
+    function hasCachedAppData() {
+      if ((APP.workOrders && APP.workOrders.length > 0) ||
+          (APP.projects && APP.projects.length > 0) ||
+          (APP.masterStages && APP.masterStages.length > 0) ||
+          (APP.details && APP.details.length > 0)) {
+        return true;
+      }
+      try {
+        const raw = localStorage.getItem(OFFLINE_DATA_CACHE_KEY);
+        return Boolean(raw && raw.length > 20);
+      } catch (e) {
+        return false;
+      }
     }
 
     function showToast(msg, type, actionOpt) {
@@ -5006,8 +5057,12 @@
         showLoginScreen('');
         return;
       }
-      if (!silentBg) {
+      const hasLocalData = hasCachedAppData();
+      const useBlockingLoader = !silentBg && !hasLocalData;
+      if (useBlockingLoader) {
         setLoading(true, 'Loading ERP Master Data & Work Orders...');
+      } else {
+        setBgSyncIndicator(true, 'Syncing...');
       }
       setConnectionStatus('syncing');
       try {
@@ -5117,7 +5172,11 @@
           `;
         }
       } finally {
-        setLoading(false);
+        if (useBlockingLoader) {
+          setLoading(false);
+        } else {
+          setBgSyncIndicator(false);
+        }
       }
     }
 
@@ -5240,8 +5299,9 @@
           masterItems: APP.masterItems || [],
           masterCustomers: APP.masterCustomers || [],
           projects: APP.projects || [],
+          ganttTasks: APP.ganttTasks || [],
+          users: APP.users || [],
           workOrders: APP.workOrders || [],
-          woItems: APP.woItems || [],
           details: APP.details || [],
           shopFloorLogs: (APP.shopFloorLogs || []).slice(0, 600)
         };
@@ -5263,6 +5323,7 @@
         if (Array.isArray(snap.masterCustomers)) APP.masterCustomers = snap.masterCustomers;
         if (Array.isArray(snap.projects)) APP.projects = snap.projects;
         if (Array.isArray(snap.ganttTasks)) APP.ganttTasks = snap.ganttTasks;
+        if (Array.isArray(snap.users)) APP.users = snap.users;
         if (Array.isArray(snap.workOrders)) APP.workOrders = snap.workOrders;
         if (Array.isArray(snap.woItems)) APP.woItems = snap.woItems;
         if (Array.isArray(snap.details)) APP.details = snap.details;
@@ -5271,7 +5332,12 @@
         if (visibleStages.length > 0 && !visibleStages.some(s => s.Stage_Code === APP.activeStage)) {
           APP.activeStage = visibleStages[0].Stage_Code;
         }
-        return true;
+        return Boolean(
+          APP.masterStages.length > 0 ||
+          APP.workOrders.length > 0 ||
+          APP.projects.length > 0 ||
+          APP.details.length > 0
+        );
       } catch (e) {
         return false;
       }
