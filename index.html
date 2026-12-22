@@ -2217,6 +2217,8 @@
         prj_stage_all: 'All Stages',
         prj_stage_chip_cutting: 'Cutting',
         prj_stage_chip_assembling: 'Assembling',
+        prj_stage_chip_asm_frame: 'Assembling - Frame',
+        prj_stage_chip_asm_sash: 'Assembling - Sash',
         prj_stage_chip_glass: 'Glass',
         prj_stage_chip_delivery: 'Delivery',
         prj_stage_chip_install: 'Install',
@@ -2251,6 +2253,8 @@
         prj_today_marker: 'Today',
         prj_bkt_cutting: 'Frame Cutting',
         prj_bkt_assembling: 'Assembling',
+        prj_bkt_asm_frame: 'Assembling - Frame',
+        prj_bkt_asm_sash: 'Assembling - Sash',
         prj_bkt_glass: 'Glass Processing',
         prj_bkt_delivery: 'Delivery',
         prj_bkt_install: 'Installation',
@@ -2434,6 +2438,8 @@
         stages: {
           '1-Frame Cutting': '1-Frame Cutting',
           '2-Assembling': '2-Assembling',
+          '2A-Assembling - Frame': '2A-Assembling - Frame',
+          '2B-Assembling - Sash': '2B-Assembling - Sash',
           '3-Frame Delivery': '3-Frame Delivery',
           '4-Frame Install': '4-Frame Install',
           '5-Accessories Install': '5-Accessories Install',
@@ -2749,6 +2755,8 @@
         prj_stage_all: 'គ្រប់ដំណាក់កាល',
         prj_stage_chip_cutting: 'កាត់ស៊ុម',
         prj_stage_chip_assembling: 'ផ្គុំស៊ុម',
+        prj_stage_chip_asm_frame: 'ផ្គុំស៊ុមក្រៅ',
+        prj_stage_chip_asm_sash: 'ផ្គុំស្លាបក្នុង',
         prj_stage_chip_glass: 'កញ្ចក់',
         prj_stage_chip_delivery: 'ដឹកជញ្ជូន',
         prj_stage_chip_install: 'ដំឡើង',
@@ -2783,6 +2791,8 @@
         prj_today_marker: 'ថ្ងៃនេះ',
         prj_bkt_cutting: 'កាត់ស៊ុម',
         prj_bkt_assembling: 'ផ្គុំស៊ុម',
+        prj_bkt_asm_frame: 'ផ្គុំស៊ុមក្រៅ',
+        prj_bkt_asm_sash: 'ផ្គុំស្លាបក្នុង',
         prj_bkt_glass: 'កែច្នៃកញ្ចក់',
         prj_bkt_delivery: 'ដឹកជញ្ជូន',
         prj_bkt_install: 'ដំឡើងនៅការដ្ឋាន',
@@ -2966,6 +2976,8 @@
         stages: {
           '1-Frame Cutting': '1-កាត់ស៊ុម',
           '2-Assembling': '2-ផ្គុំស៊ុម',
+          '2A-Assembling - Frame': '2A-ផ្គុំស៊ុមក្រៅ',
+          '2B-Assembling - Sash': '2B-ផ្គុំស្លាបក្នុង',
           '3-Frame Delivery': '3-ដឹកជញ្ជូនស៊ុម',
           '4-Frame Install': '4-ដំឡើងស៊ុម',
           '5-Accessories Install': '5-ដំឡើងគ្រឿងបន្លាស់',
@@ -3281,6 +3293,8 @@
         prj_stage_all: '全部工序',
         prj_stage_chip_cutting: '下料',
         prj_stage_chip_assembling: '组装',
+        prj_stage_chip_asm_frame: '外框组装',
+        prj_stage_chip_asm_sash: '内扇组装',
         prj_stage_chip_glass: '玻璃',
         prj_stage_chip_delivery: '配送',
         prj_stage_chip_install: '安装',
@@ -3315,6 +3329,8 @@
         prj_today_marker: '今日',
         prj_bkt_cutting: '铝材下料',
         prj_bkt_assembling: '框体组装',
+        prj_bkt_asm_frame: '外框组装',
+        prj_bkt_asm_sash: '内扇组装',
         prj_bkt_glass: '玻璃加工',
         prj_bkt_delivery: '物流配送',
         prj_bkt_install: '现场安装',
@@ -3498,6 +3514,8 @@
         stages: {
           '1-Frame Cutting': '1-铝材下料',
           '2-Assembling': '2-框体组装',
+          '2A-Assembling - Frame': '2A-外框组装',
+          '2B-Assembling - Sash': '2B-内扇组装',
           '3-Frame Delivery': '3-框体配送',
           '4-Frame Install': '4-框体安装',
           '5-Accessories Install': '5-五金配件安装',
@@ -3820,6 +3838,23 @@
       if (parsed.length === 0) {
         if (allowEmpty) return [];
         return getDefaultPresetStagesForWorkType(fallbackWorkType || 'Glass');
+      }
+      const hasLegacyAsmActive = activeCodes.some(c => {
+        const l = String(c || '').toLowerCase();
+        return l === '2-assembling' || l === 'assembling';
+      });
+      if (!hasLegacyAsmActive) {
+        const expanded = [];
+        parsed.forEach(c => {
+          const l = String(c || '').toLowerCase();
+          if (l === '2-assembling' || l === 'assembling') {
+            if (activeCodes.indexOf('2A-Assembling - Frame') !== -1 && expanded.indexOf('2A-Assembling - Frame') === -1) expanded.push('2A-Assembling - Frame');
+            if (activeCodes.indexOf('2B-Assembling - Sash') !== -1 && expanded.indexOf('2B-Assembling - Sash') === -1) expanded.push('2B-Assembling - Sash');
+          } else if (expanded.indexOf(c) === -1) {
+            expanded.push(c);
+          }
+        });
+        parsed = expanded;
       }
       const ordered = activeCodes.filter(c => parsed.indexOf(c) !== -1);
       if (ordered.length > 0 && ordered.indexOf(finalCode) === -1) ordered.push(finalCode);
@@ -7632,10 +7667,12 @@
 
     function resolvePieceLabelCategory(ln, woMeta) {
       const explicit = String((ln && (ln.Item_Category || ln.Category)) || '').trim();
-      if (explicit) return explicit.toUpperCase();
       const hay = (String((ln && ln.ItemCode) || '') + ' ' + String((ln && ln.Description) || '')).toUpperCase();
+      const rawHay = String((ln && ln.ItemCode) || '') + ' ' + String((ln && ln.Description) || '');
+      if (/\b(SASH|PANEL|LEAF|INNER\s*FRAME)\b/.test(hay) || rawHay.indexOf('ស្លាប') !== -1 || rawHay.indexOf('内扇') !== -1) return 'SASH';
+      if (explicit) return explicit.toUpperCase();
       if (/\b(GLASS|IGU|LAMINAT|TEMPER|MIRROR|DOUBLE GLAZ|LOW-E|FLOAT)\b/.test(hay)) return 'GLASS';
-      if (/\b(FRAME|ALUM|ALUMINUM|ALUMINIUM|PROFILE|MULLION|TRANSOM|SASH|DOOR|WINDOW)\b/.test(hay)) return 'FRAME';
+      if (/\b(FRAME|ALUM|ALUMINUM|ALUMINIUM|PROFILE|MULLION|TRANSOM|DOOR|WINDOW)\b/.test(hay)) return 'FRAME';
       if (/\b(ACCESSOR|HARDWARE|HINGE|LOCK|HANDLE|SEALANT|SILICON|GASKET)\b/.test(hay)) return 'ACCESSORY';
       const wt = String((woMeta && woMeta.Work_Type) || '').trim();
       if (wt && !isMixedWorkType(wt)) return wt.toUpperCase();
@@ -7912,6 +7949,7 @@
 
       const getCatPillClass = (cat) => {
         const c = String(cat || '').toUpperCase();
+        if (c.indexOf('SASH') !== -1) return 'bg-violet-100 text-violet-900 border-violet-300';
         if (c.indexOf('GLASS') !== -1) return 'bg-cyan-100 text-cyan-900 border-cyan-300';
         if (c.indexOf('FRAME') !== -1 || c.indexOf('ALUM') !== -1) return 'bg-amber-100 text-amber-900 border-amber-300';
         return 'bg-slate-100 text-slate-800 border-slate-300';
@@ -12548,7 +12586,8 @@
     const PRJ_STAGE_FILTER_BUCKETS = [
       { id: 'all', labelKey: 'prj_stage_all', icon: '🏭' },
       { id: 'cutting', labelKey: 'prj_stage_chip_cutting', icon: '🪚' },
-      { id: 'assembling', labelKey: 'prj_stage_chip_assembling', icon: '🔧' },
+      { id: 'asm_frame', labelKey: 'prj_stage_chip_asm_frame', icon: '🔧' },
+      { id: 'asm_sash', labelKey: 'prj_stage_chip_asm_sash', icon: '🧩' },
       { id: 'glass', labelKey: 'prj_stage_chip_glass', icon: '🪟' },
       { id: 'delivery', labelKey: 'prj_stage_chip_delivery', icon: '🚚' },
       { id: 'install', labelKey: 'prj_stage_chip_install', icon: '🏗️' },
@@ -12761,7 +12800,8 @@
       if (isCompletedStageCode(stageCode)) return 'completed';
       if (s.indexOf('qc') !== -1) return 'qc';
       if (s.indexOf('cutting') !== -1 || s.indexOf('1-') === 0) return 'cutting';
-      if (s.indexOf('assembl') !== -1 || s.indexOf('2-') === 0) return 'assembling';
+      if (s.indexOf('sash') !== -1 || s.indexOf('2b-') === 0) return 'asm_sash';
+      if (s.indexOf('assembl') !== -1 || s.indexOf('2a-') === 0 || s.indexOf('2-') === 0) return 'asm_frame';
       if (s.indexOf('glass processing') !== -1 || s.indexOf('6-') === 0) return 'glass';
       if (s.indexOf('delivery') !== -1) return 'delivery';
       if (s.indexOf('install') !== -1 || s.indexOf('glue') !== -1) return 'install';
@@ -12772,7 +12812,8 @@
       const isM2 = metric === 'm2';
       const buckets = [
         { id: 'cutting', label: t('prj_bkt_cutting'), color: '#4f46e5', val: 0, pcs: 0, sqm: 0 },
-        { id: 'assembling', label: t('prj_bkt_assembling'), color: '#2563eb', val: 0, pcs: 0, sqm: 0 },
+        { id: 'asm_frame', label: t('prj_bkt_asm_frame'), color: '#2563eb', val: 0, pcs: 0, sqm: 0 },
+        { id: 'asm_sash', label: t('prj_bkt_asm_sash'), color: '#0ea5e9', val: 0, pcs: 0, sqm: 0 },
         { id: 'glass', label: t('prj_bkt_glass'), color: '#0891b2', val: 0, pcs: 0, sqm: 0 },
         { id: 'delivery', label: t('prj_bkt_delivery'), color: '#d97706', val: 0, pcs: 0, sqm: 0 },
         { id: 'install', label: t('prj_bkt_install'), color: '#7c3aed', val: 0, pcs: 0, sqm: 0 },
@@ -13091,7 +13132,9 @@
     function getStageDonutBucketMeta(bucketId) {
       const map = {
         cutting: { id: 'cutting', label: t('prj_bkt_cutting'), color: '#4f46e5' },
-        assembling: { id: 'assembling', label: t('prj_bkt_assembling'), color: '#2563eb' },
+        asm_frame: { id: 'asm_frame', label: t('prj_bkt_asm_frame'), color: '#2563eb' },
+        asm_sash: { id: 'asm_sash', label: t('prj_bkt_asm_sash'), color: '#0ea5e9' },
+        assembling: { id: 'asm_frame', label: t('prj_bkt_asm_frame'), color: '#2563eb' },
         glass: { id: 'glass', label: t('prj_bkt_glass'), color: '#0891b2' },
         delivery: { id: 'delivery', label: t('prj_bkt_delivery'), color: '#d97706' },
         install: { id: 'install', label: t('prj_bkt_install'), color: '#7c3aed' },
@@ -15235,7 +15278,8 @@
         titlePrefix: 'Factory Production Progress',
         groups: [
           { key: 'frame_cut', stageCode: '1-Frame Cutting', label: 'Frame Cutting', bg: '#FEF3C7', subBg: '#FEF9C3', text: '#92400E' },
-          { key: 'assembling', stageCode: '2-Assembling', label: 'Assembling', bg: '#FFEDD5', subBg: '#FFF7ED', text: '#9A3412' },
+          { key: 'asm_frame', stageCode: '2A-Assembling - Frame', label: 'Assembling - Frame', bg: '#FFEDD5', subBg: '#FFF7ED', text: '#9A3412' },
+          { key: 'asm_sash', stageCode: '2B-Assembling - Sash', label: 'Assembling - Sash', bg: '#E0F2FE', subBg: '#F0F9FF', text: '#0369A1' },
           { key: 'glass_proc', stageCode: '6-Glass Processing', label: 'Glass Processing', bg: '#DCFCE7', subBg: '#F0FDF4', text: '#166534' },
           { key: 'qc_insp', stageCode: '10-QC', label: 'QC Inspection', bg: '#DBEAFE', subBg: '#EFF6FF', text: '#1E40AF' }
         ]
