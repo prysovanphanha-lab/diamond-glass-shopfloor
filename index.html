@@ -548,6 +548,41 @@
       -webkit-backdrop-filter: blur(10px);
       box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.12);
     }
+    /* Compact Scrollable Viewports & Sleek Scrollbars for Projects Scope Comparison & Mini Gantt */
+    .prj-thin-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .prj-thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .prj-thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .prj-thin-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .prj-thin-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: #94a3b8;
+    }
+    #prj-chart-scope-card.prj-scope-compact {
+      max-height: 410px;
+    }
+    .prj-gantt-viewport.prj-gantt-compact {
+      max-height: 420px;
+    }
+    .prj-gantt-sticky-head {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.97);
+    }
+    .prj-gantt-body .gantt-today-continuous {
+      top: 0;
+      bottom: 4px;
+    }
   </style>
 
   <style id="styles-mobile">
@@ -694,11 +729,29 @@
     html[data-ui-mode="mobile"] #prj-stage-completion-grid .prj-stage-pct2 {
       display: none !important;
     }
-    /* Mobile Mini Gantt horizontal scroll guard */
+    /* Mobile Mini Gantt & Scope Comparison compact scrollable viewports */
+    html[data-ui-mode="mobile"] #prj-chart-scope-card.prj-scope-compact {
+      max-height: 420px;
+    }
     html[data-ui-mode="mobile"] #prj-chart-gantt-card {
       overflow-x: hidden !important;
       max-width: 100% !important;
       padding: 12px !important;
+    }
+    html[data-ui-mode="mobile"] .prj-gantt-viewport.prj-gantt-compact {
+      max-height: 420px;
+      -webkit-overflow-scrolling: touch;
+    }
+    html[data-ui-mode="mobile"] .prj-thin-scroll {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    html[data-ui-mode="mobile"] .prj-gantt-sticky-head {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.97);
     }
     /* Mobile Project Task Gantt smooth horizontal scroll & safe-area */
     html[data-ui-mode="mobile"] #project-task-gantt-view {
@@ -1852,7 +1905,7 @@
       woModal: { open: false, woId: '', focusDetailId: '', focusFromStage: '', search: '', showHistory: false },
       quickPopup: { open: false, woId: '', detailId: '', fromStage: '' },
       lineRouteModal: { open: false, lineIdx: -1, stages: [] },
-      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', sortBy: 'soonest_due', chartMetric: 'pcs', detailModalOpen: false, detailPrjKey: '', stageDrilldownOpen: false, stageDrilldownBucket: '', stageDrilldownPrjKey: '', searchOpen: false, highlightPrjKey: '' },
+      projectPortfolio: { search: '', status: 'all', stageFilter: 'all', sortBy: 'soonest_due', chartMetric: 'pcs', scopeActiveOnly: true, scopeLimit: 5, scopeExpanded: false, ganttActiveOnly: true, ganttLimit: 5, ganttExpanded: false, detailModalOpen: false, detailPrjKey: '', stageDrilldownOpen: false, stageDrilldownBucket: '', stageDrilldownPrjKey: '', searchOpen: false, highlightPrjKey: '' },
       siteMatrix: { open: false, prjKey: '', mode: 'site', groupBy: 'block', reportDate: '', signatures: null },
       confirmModal: { open: false, resolve: null },
       camera: { running: false, engine: '', stream: null, rafId: null, zxingReader: null, cropCanvas: null, permissionDenied: false, torchSupported: false, torchOn: false, statusText: '', lastText: '', lastTime: 0 },
@@ -12759,11 +12812,134 @@
       };
     }
 
+    function setProjectPanelActiveOnly(panel, activeOnly) {
+      if (!APP.projectPortfolio) APP.projectPortfolio = {};
+      if (panel === 'gantt') {
+        APP.projectPortfolio.ganttActiveOnly = Boolean(activeOnly);
+      } else {
+        APP.projectPortfolio.scopeActiveOnly = Boolean(activeOnly);
+      }
+      updateProjectsPortfolioContentOnly();
+    }
+
+    function setProjectPanelLimit(panel, limit) {
+      if (!APP.projectPortfolio) APP.projectPortfolio = {};
+      const norm = limit === 'all' ? 'all' : (Number(limit) === 10 ? 10 : 5);
+      if (panel === 'gantt') {
+        APP.projectPortfolio.ganttLimit = norm;
+      } else {
+        APP.projectPortfolio.scopeLimit = norm;
+      }
+      updateProjectsPortfolioContentOnly();
+    }
+
+    function toggleProjectPanelExpanded(panel) {
+      if (!APP.projectPortfolio) APP.projectPortfolio = {};
+      if (panel === 'gantt') {
+        APP.projectPortfolio.ganttExpanded = !APP.projectPortfolio.ganttExpanded;
+      } else {
+        APP.projectPortfolio.scopeExpanded = !APP.projectPortfolio.scopeExpanded;
+      }
+      updateProjectsPortfolioContentOnly();
+    }
+
+    function sliceProjectPanelRows(rows, activeOnly, limit) {
+      const all = Array.isArray(rows) ? rows : [];
+      const pf = APP.projectPortfolio || {};
+      const isRowCompleted = (p) => Boolean(p && (p.isCompleted || Number(p.pctQty) >= 100));
+      const completedRows = all.filter(isRowCompleted);
+      const activeRows = all.filter(p => !isRowCompleted(p));
+      const effectiveActiveOnly = Boolean(activeOnly && pf.status !== 'completed');
+      const poolRows = effectiveActiveOnly ? activeRows : all;
+      const hiddenCompletedCount = effectiveActiveOnly ? completedRows.length : 0;
+      const numLimit = limit === 'all' ? poolRows.length : Math.max(1, Number(limit) || 5);
+      const visibleRows = poolRows.slice(0, numLimit);
+      const cappedCount = Math.max(0, poolRows.length - visibleRows.length);
+      return {
+        visibleRows: visibleRows,
+        poolRows: poolRows,
+        totalCount: all.length,
+        activeCount: activeRows.length,
+        completedCount: completedRows.length,
+        hiddenCompletedCount: hiddenCompletedCount,
+        cappedCount: cappedCount,
+        effectiveActiveOnly: effectiveActiveOnly
+      };
+    }
+
+    function renderProjectPanelControlsHtml(panel, activeOnly, limit, expanded, completedCount) {
+      const pf = APP.projectPortfolio || {};
+      const effActive = Boolean(activeOnly && pf.status !== 'completed');
+      const limKey = limit === 'all' ? 'all' : (Number(limit) === 10 ? 10 : 5);
+      return `
+        <div class="inline-flex items-center gap-1.5 flex-wrap">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10.5px] font-extrabold shrink-0" role="group" aria-label="Active Filter">
+            <button type="button" onclick="setProjectPanelActiveOnly('${panel}', true)"
+              class="px-2 py-0.5 rounded-md transition whitespace-nowrap ${effActive ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Active Only</button>
+            <button type="button" onclick="setProjectPanelActiveOnly('${panel}', false)"
+              class="px-2 py-0.5 rounded-md transition whitespace-nowrap ${!effActive ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Show Completed${completedCount > 0 ? ' (' + completedCount + ')' : ''}</button>
+          </div>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10.5px] font-extrabold shrink-0" role="group" aria-label="Display Limit">
+            <button type="button" onclick="setProjectPanelLimit('${panel}', 5)"
+              class="px-2 py-0.5 rounded-md transition whitespace-nowrap ${limKey === 5 ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Top 5</button>
+            <button type="button" onclick="setProjectPanelLimit('${panel}', 10)"
+              class="px-2 py-0.5 rounded-md transition whitespace-nowrap ${limKey === 10 ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">Top 10</button>
+            <button type="button" onclick="setProjectPanelLimit('${panel}', 'all')"
+              class="px-2 py-0.5 rounded-md transition whitespace-nowrap ${limKey === 'all' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">All</button>
+          </div>
+          <button type="button" onclick="toggleProjectPanelExpanded('${panel}')"
+            title="${expanded ? 'Collapse to compact dashboard view' : 'Expand to full-height view'}"
+            aria-label="${expanded ? 'Collapse panel' : 'Expand panel'}"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg border text-xs font-extrabold transition shrink-0 ${expanded ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'}">
+            ${expanded ? '⤡' : '⤢'}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderProjectPanelFooterHtml(panel, sliced, expanded) {
+      if (sliced.cappedCount <= 0 && sliced.hiddenCompletedCount <= 0) return '';
+      const scopeNoun = sliced.effectiveActiveOnly ? 'active projects' : 'projects';
+      const parts = [];
+      parts.push('Showing <strong class="text-slate-800">' + sliced.visibleRows.length + '</strong> of <strong class="text-slate-800">' + sliced.poolRows.length + '</strong> ' + scopeNoun);
+      if (sliced.hiddenCompletedCount > 0) {
+        parts.push('<span class="text-emerald-700 font-bold">' + sliced.hiddenCompletedCount + ' completed hidden</span>');
+      }
+      const actions = [];
+      if (sliced.cappedCount > 0) {
+        actions.push('<button type="button" onclick="setProjectPanelLimit(\'' + panel + '\', \'all\')" class="font-extrabold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer">Show all</button>');
+      }
+      if (sliced.hiddenCompletedCount > 0) {
+        actions.push('<button type="button" onclick="setProjectPanelActiveOnly(\'' + panel + '\', false)" class="font-extrabold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer">Include completed</button>');
+      }
+      if (!expanded && sliced.visibleRows.length >= 6) {
+        actions.push('<button type="button" onclick="toggleProjectPanelExpanded(\'' + panel + '\')" class="font-extrabold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer">Expand</button>');
+      }
+      return `
+        <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 shrink-0">
+          <span>${parts.join(' · ')}</span>
+          <span class="inline-flex items-center gap-2.5">${actions.join('<span class="text-slate-300">|</span>')}</span>
+        </div>
+      `;
+    }
+
     function renderProjectScopeBarChartHtml(rows, metric) {
       const isM2 = metric === 'm2';
       const unit = isM2 ? 'm²' : 'pcs';
-      const list = (rows || []).slice(0, 12);
+      const pf = APP.projectPortfolio || {};
+      const activeOnly = pf.scopeActiveOnly !== false;
+      const limit = pf.scopeLimit !== undefined ? pf.scopeLimit : 5;
+      const expanded = Boolean(pf.scopeExpanded);
+      const sliced = sliceProjectPanelRows(rows, activeOnly, limit);
+      const list = sliced.visibleRows;
       const maxTotal = Math.max(0.01, ...list.map(p => isM2 ? p.totalSqm : p.totalQty));
+
+      const emptyMsgHtml = (sliced.totalCount > 0 && sliced.effectiveActiveOnly && sliced.hiddenCompletedCount > 0)
+        ? `<div class="py-8 text-center text-xs text-slate-500 font-semibold space-y-2">
+             <div>🎉 All ${sliced.hiddenCompletedCount} matching project${sliced.hiddenCompletedCount === 1 ? ' is' : 's are'} 100% Completed.</div>
+             <button type="button" onclick="setProjectPanelActiveOnly('scope', false)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Show ${sliced.hiddenCompletedCount} Completed</button>
+           </div>`
+        : '<div class="py-10 text-center text-xs text-slate-400 font-semibold">' + esc(t('prj_no_match')) + '</div>';
 
       const barsHtml = list.length > 0 ? list.map(p => {
         const tot = isM2 ? p.totalSqm : p.totalQty;
@@ -12803,34 +12979,42 @@
             </div>
           </button>
         `;
-      }).join('') : '<div class="py-10 text-center text-xs text-slate-400 font-semibold">' + esc(t('prj_no_match')) + '</div>';
+      }).join('') : emptyMsgHtml;
+
+      const footerHtml = renderProjectPanelFooterHtml('scope', sliced, expanded);
 
       return `
-        <div id="prj-chart-scope-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col">
-          <div class="flex flex-wrap items-start justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
-            <div>
-              <h3 class="font-extrabold text-sm text-slate-900">📊 ${esc(t('prj_chart_scope_title'))}</h3>
-              <p class="text-[11px] text-slate-500">${esc(t('prj_chart_scope_sub'))}</p>
+        <div id="prj-chart-scope-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col h-full ${expanded ? '' : 'prj-scope-compact'}">
+          <div class="prj-panel-sticky-head shrink-0 bg-white pb-2.5 mb-2 border-b border-slate-100 space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-extrabold text-sm text-slate-900 truncate">📊 ${esc(t('prj_chart_scope_title'))}</h3>
+                <p class="text-[11px] text-slate-500 truncate">${esc(t('prj_chart_scope_sub'))}</p>
+              </div>
+              <div id="prj-chart-metric-toggle" class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-extrabold shrink-0">
+                <button type="button" onclick="setProjectChartMetric('pcs')"
+                  class="px-2.5 py-1 rounded-md transition ${!isM2 ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">${esc(t('prj_metric_pcs'))}</button>
+                <button type="button" onclick="setProjectChartMetric('m2')"
+                  class="px-2.5 py-1 rounded-md transition ${isM2 ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">${esc(t('prj_metric_m2'))}</button>
+              </div>
             </div>
-            <div id="prj-chart-metric-toggle" class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-extrabold shrink-0">
-              <button type="button" onclick="setProjectChartMetric('pcs')"
-                class="px-2.5 py-1 rounded-md transition ${!isM2 ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">${esc(t('prj_metric_pcs'))}</button>
-              <button type="button" onclick="setProjectChartMetric('m2')"
-                class="px-2.5 py-1 rounded-md transition ${isM2 ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">${esc(t('prj_metric_m2'))}</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> ${esc(t('prj_bkt_completed'))}
+                </span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> ${esc(t('prj_filter_progress'))} (WIP)
+                </span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> ${esc(t('prj_filter_overdue'))}
+                </span>
+              </div>
+              ${renderProjectPanelControlsHtml('scope', activeOnly, limit, expanded, sliced.completedCount)}
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 mb-2 text-[10.5px] font-bold">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> ${esc(t('prj_bkt_completed'))}
-            </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-              <span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> ${esc(t('prj_filter_progress'))} (WIP)
-            </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-              <span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> ${esc(t('prj_filter_overdue'))}
-            </span>
-          </div>
-          <div class="space-y-1 flex-1">${barsHtml}</div>
+          <div class="prj-thin-scroll space-y-1 flex-1 min-h-0 ${expanded ? '' : 'overflow-y-auto pr-1'}">${barsHtml}</div>
+          ${footerHtml}
         </div>
       `;
     }
@@ -12878,7 +13062,7 @@
       const donePct = donut.totalVal > 0 ? Math.round((donut.doneVal / donut.totalVal) * 100) : 0;
 
       return `
-        <div id="prj-chart-donut-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col">
+        <div id="prj-chart-donut-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col h-full">
           <div class="mb-3 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
             <div class="min-w-0">
               <h3 class="font-extrabold text-sm text-slate-900">🍩 ${esc(t('prj_chart_donut_title'))}</h3>
@@ -13365,12 +13549,33 @@
 
     function renderProjectGanttTimelineHtml(rows) {
       const today = todayYmd();
-      const list = (rows || []).slice(0, 12);
+      const pf = APP.projectPortfolio || {};
+      const activeOnly = pf.ganttActiveOnly !== false;
+      const limit = pf.ganttLimit !== undefined ? pf.ganttLimit : 5;
+      const expanded = Boolean(pf.ganttExpanded);
+      const sliced = sliceProjectPanelRows(rows, activeOnly, limit);
+      const list = sliced.visibleRows;
+      const controlsHtml = renderProjectPanelControlsHtml('gantt', activeOnly, limit, expanded, sliced.completedCount);
+      const footerHtml = renderProjectPanelFooterHtml('gantt', sliced, expanded);
+
       if (list.length === 0) {
+        const emptyGanttBody = (sliced.totalCount > 0 && sliced.effectiveActiveOnly && sliced.hiddenCompletedCount > 0)
+          ? `<div class="py-8 text-center text-xs text-slate-500 font-semibold space-y-2">
+               <div>🎉 All ${sliced.hiddenCompletedCount} matching project${sliced.hiddenCompletedCount === 1 ? ' is' : 's are'} 100% Completed.</div>
+               <button type="button" onclick="setProjectPanelActiveOnly('gantt', false)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Show ${sliced.hiddenCompletedCount} Completed</button>
+             </div>`
+          : `<div class="py-8 text-center text-xs text-slate-400 font-semibold">${esc(t('prj_no_match'))}</div>`;
         return `
           <div id="prj-chart-gantt-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
-            <h3 class="font-extrabold text-sm text-slate-900">🗓 ${esc(t('prj_chart_gantt_title'))}</h3>
-            <div class="py-8 text-center text-xs text-slate-400 font-semibold">${esc(t('prj_no_match'))}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">🗓 ${esc(t('prj_chart_gantt_title'))}</h3>
+                <p class="text-[11px] text-slate-500">${esc(t('prj_chart_gantt_sub'))}</p>
+              </div>
+              ${controlsHtml}
+            </div>
+            ${emptyGanttBody}
+            ${footerHtml}
           </div>
         `;
       }
@@ -13561,45 +13766,51 @@
       return `
         <div id="prj-chart-gantt-card" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 overflow-x-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
-            <div>
+            <div class="min-w-0">
               <h3 class="font-extrabold text-sm text-slate-900">🗓 ${esc(t('prj_chart_gantt_title'))}</h3>
               <p class="text-[11px] text-slate-500">${esc(t('prj_chart_gantt_sub'))}</p>
             </div>
-            <div class="flex items-center gap-2 text-[10.5px] font-extrabold">
+            <div class="flex flex-wrap items-center gap-2 text-[10.5px] font-extrabold">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                 <span class="w-1.5 h-3 bg-rose-500 rounded-xs inline-block"></span> ${esc(t('prj_today_marker'))}: ${esc(today)}
               </span>
+              ${controlsHtml}
             </div>
           </div>
           <div id="prj-gantt-inspector" class="hidden flex-wrap items-center gap-x-3 gap-y-1 mb-2.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]"></div>
-          <div class="flex items-end gap-3 px-2">
-            <div class="hidden sm:block w-48 shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pb-0.5">Project</div>
-            <div class="flex-1 min-w-0">
-              <div class="relative h-5 bg-slate-100/90 border border-slate-200 rounded-md overflow-hidden mb-1">
-                ${monthAxisHtml}
+          <div class="prj-gantt-viewport prj-thin-scroll relative ${expanded ? '' : 'prj-gantt-compact overflow-y-auto pr-1'}">
+            <div class="prj-gantt-sticky-head sticky top-0 z-35 bg-white/95 backdrop-blur-xs pb-1 border-b border-slate-100">
+              <div class="flex items-end gap-3 px-2">
+                <div class="hidden sm:block w-48 shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pb-0.5">Project</div>
+                <div class="flex-1 min-w-0">
+                  <div class="relative h-5 bg-slate-100/90 border border-slate-200 rounded-md overflow-hidden mb-1">
+                    ${monthAxisHtml}
+                  </div>
+                  <div class="relative h-4">
+                    ${dateTicksHtml}
+                  </div>
+                </div>
+                <div class="hidden sm:block w-44 shrink-0 text-right text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pb-0.5">Start ➔ Target</div>
               </div>
-              <div class="relative h-4">
-                ${dateTicksHtml}
+              <div class="flex items-center gap-3 px-2">
+                <div class="hidden sm:block w-48 shrink-0"></div>
+                <div class="flex-1 min-w-0 relative h-5">
+                  <span class="gantt-today-tick sm:hidden" style="left:${todayLineLeft}"></span>
+                  <span class="absolute top-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9.5px] font-mono font-extrabold whitespace-nowrap shadow-2xs z-30" style="${todayBadgeAlign}">
+                    ▼ ${esc(fmtAxisDate(today))}
+                  </span>
+                </div>
+                <div class="hidden sm:block w-44 shrink-0"></div>
               </div>
             </div>
-            <div class="hidden sm:block w-44 shrink-0 text-right text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pb-0.5">Start ➔ Target</div>
+            <div class="prj-gantt-body relative pt-1">
+              <div class="gantt-today-continuous" aria-hidden="true">
+                <div class="gantt-today-line" style="left:${todayLineLeft}" title="${esc(t('prj_today_marker'))}: ${esc(today)}"></div>
+              </div>
+              <div class="space-y-1">${ganttRowsHtml}</div>
+            </div>
           </div>
-          <div class="relative">
-            <div class="gantt-today-continuous" aria-hidden="true">
-              <div class="gantt-today-line" style="left:${todayLineLeft}" title="${esc(t('prj_today_marker'))}: ${esc(today)}"></div>
-            </div>
-            <div class="flex items-center gap-3 px-2">
-              <div class="hidden sm:block w-48 shrink-0"></div>
-              <div class="flex-1 min-w-0 relative h-5">
-                <span class="gantt-today-tick sm:hidden" style="left:${todayLineLeft}"></span>
-                <span class="absolute top-0 inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9.5px] font-mono font-extrabold whitespace-nowrap shadow-2xs z-30" style="${todayBadgeAlign}">
-                  ▼ ${esc(fmtAxisDate(today))}
-                </span>
-              </div>
-              <div class="hidden sm:block w-44 shrink-0"></div>
-            </div>
-            <div class="space-y-1">${ganttRowsHtml}</div>
-          </div>
+          ${footerHtml}
         </div>
       `;
     }
@@ -13850,7 +14061,7 @@
       const metric = (APP.projectPortfolio && APP.projectPortfolio.chartMetric) || 'pcs';
       const trackerView = getProjectTrackerViewMode();
       return `
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
           <div class="xl:col-span-7">${renderProjectScopeBarChartHtml(filteredPrjRows, metric)}</div>
           <div class="xl:col-span-5">${renderProjectStageDonutChartHtml(filteredPrjRows, metric)}</div>
         </div>
