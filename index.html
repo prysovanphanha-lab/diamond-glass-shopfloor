@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>DiamondOps Control Tower — Diamond Glass</title>
+  <title>Diamond Glass Processing — ERP & Shop-Floor</title>
   <link rel="icon" type="image/jpeg" href="LogoDiamong.jpg">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="DiamondOps">
+  <meta name="apple-mobile-web-app-title" content="Diamond Glass">
   <meta name="theme-color" content="#0f172a">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -979,8 +979,8 @@
             src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
             alt="Diamond Glass Logo" onerror="this.onerror=null;this.src='LogoDiamong.jpg';">
           <div class="sb-hide-collapsed min-w-0">
-            <div class="font-extrabold text-sm tracking-tight text-white leading-tight truncate">DiamondOps</div>
-            <div class="text-[10px] font-bold text-cyan-300/90 uppercase tracking-wider truncate">Control Tower</div>
+            <div class="font-extrabold text-sm tracking-tight text-white leading-tight truncate">Diamond Glass Processing</div>
+            <div class="text-[10px] font-bold text-cyan-300/90 uppercase tracking-wider truncate kh">ដាយមិនក្លាស · GLASS PROCESSING</div>
           </div>
         </div>
         <button type="button" id="btn-sidebar-toggle" onclick="toggleSidebarCollapse()" data-i18n-title="sb_collapse" title="Collapse Sidebar"
@@ -1095,8 +1095,8 @@
             src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
             alt="Diamond Glass Logo" onerror="this.onerror=null;this.src='LogoDiamong.jpg';">
           <div class="min-w-0">
-            <div class="font-extrabold text-sm text-white leading-tight truncate">DiamondOps</div>
-            <div class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate">Control Tower</div>
+            <div class="font-extrabold text-sm text-white leading-tight truncate">Diamond Glass Processing</div>
+            <div class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate kh">ដាយមិនក្លាស · GLASS PROCESSING</div>
           </div>
         </div>
         <button type="button" onclick="toggleMobileDrawer(false)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-base font-bold">✕</button>
@@ -1307,8 +1307,8 @@
             src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
             alt="Diamond Glass Logo" onerror="this.onerror=null;this.src='LogoDiamong.jpg';">
           <div class="min-w-0">
-            <div class="font-extrabold text-sm text-white leading-tight truncate">DiamondOps</div>
-            <div class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate">Control Tower</div>
+            <div class="font-extrabold text-sm text-white leading-tight truncate">Diamond Glass Processing</div>
+            <div class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate kh">ដាយមិនក្លាស · GLASS PROCESSING</div>
           </div>
         </div>
         <button type="button" onclick="toggleMobileDrawer(false)" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-lg font-bold">✕</button>
@@ -1401,11 +1401,11 @@
               alt="Diamond Glass Logo" onerror="this.onerror=null;this.src='LogoDiamong.jpg';">
             <div class="min-w-0 flex-1 overflow-hidden">
               <div class="flex items-center gap-1 text-[9.5px] font-bold text-cyan-300/90 leading-none uppercase tracking-wider truncate">
-                <span id="topbar-breadcrumb-group" class="truncate">DiamondOps</span>
-                <span class="shrink-0">/</span>
-                <span id="topbar-breadcrumb-sub" class="truncate">Control Tower</span>
+                <span id="topbar-breadcrumb-group" class="truncate">ដាយមិនក្លាស</span>
+                <span class="shrink-0">·</span>
+                <span id="topbar-breadcrumb-sub" class="truncate">GLASS PROCESSING</span>
               </div>
-              <h1 id="topbar-page-title" class="font-extrabold text-sm text-white leading-tight truncate mt-0.5">DiamondOps Control Tower</h1>
+              <h1 id="topbar-page-title" class="font-extrabold text-sm text-white leading-tight truncate mt-0.5">Diamond Glass Processing</h1>
             </div>
           </div>
 
@@ -2444,8 +2444,60 @@
         cm_del_cust_msg: 'Are you sure you want to delete this customer from Master_Customers?',
         cm_del_cust_btn: '🗑️ Delete Customer',
         master_sync_note: 'All Master Sheets sync live with Create WO, Shop-Floor & RBAC.',
-        login_title: 'DiamondOps Control Tower',
-        login_subtitle: 'Diamond Glass · Fabrication-to-Site Control Tower',
+        login_title: 'Diamond Glass Processing',
+        login_subtitle: 'ដាយមិនក្លាស · GLASS PROCESSING',
+        ct_scanned_line: 'Scanned Line',
+        ct_matched_line: 'Matched Scanned Line',
+        ct_switch_all_lines: 'Switch to All Lines ({n})',
+        ct_tap_row_hint: 'Tap a row to expand & edit qty',
+        ct_batch_remark_btn: 'Batch Remark...',
+        ct_qty_to_process: 'Quantity to Process',
+        ct_search_lines_ph: 'Search ItemCode / # / Remark...',
+        ct_all_chip: 'All',
+        ct_piece_qr_btn: 'Piece QR (1/N)',
+        ct_focus_btn: 'Focus',
+        ct_next_lbl: 'Next',
+        ct_locked_short: 'Locked',
+        ct_ready_handover: 'Ready for Handover',
+        ct_tap_set_qty: 'Tap row to set qty',
+        btn_client_report_a4: '📄 Client Report (A4)',
+        cr_modal_title: 'Weekly Executive Project Progress Report (Client-Ready A4)',
+        cr_modal_sub: 'Diamond Glass Processing · Internal WO IDs, operators & rework notes are automatically hidden.',
+        cr_btn_print_pdf: '🖨️ Print / Export PDF (A4 Portrait)',
+        cr_report_subtitle: 'Weekly Executive Project Progress Report',
+        cr_lbl_report_date: 'Report Date',
+        cr_lbl_project_name: 'Project Name',
+        cr_lbl_project_id: 'Project ID',
+        cr_lbl_customer: 'Customer / Client',
+        cr_lbl_schedule: 'Schedule',
+        cr_kpi_total_scope: 'Total Scope',
+        cr_kpi_overall_comp: 'Overall Completion',
+        cr_kpi_installed_site: 'Installed at Site',
+        cr_kpi_remaining_scope: 'Remaining Scope',
+        cr_sec_milestones: 'Project Delivery Milestones (4-Stage Executive Summary)',
+        cr_ms_fab: 'In Fabrication',
+        cr_ms_fab_sub: 'Frame Cutting, Outer Frame & Sash Assembly, Glass Processing',
+        cr_ms_deliv: 'Delivered to Site',
+        cr_ms_deliv_sub: 'Frame & Glass Logistics Delivered',
+        cr_ms_inst: 'Site Installed',
+        cr_ms_inst_sub: 'Frame, Glass, Accessories & Sealant Installed',
+        cr_ms_hand: 'QC & Handover',
+        cr_ms_hand_sub: 'Quality Inspected & Completed Handover',
+        cr_sec_zone_table: 'Progress Breakdown by Block / Zone',
+        cr_col_zone: 'Block / Zone',
+        cr_col_total_pcs: 'Total Pcs',
+        cr_col_total_sqm: 'Total m²',
+        cr_col_fab_pct: 'Fabricated %',
+        cr_col_deliv_pct: 'Delivered %',
+        cr_col_inst_pct: 'Installed %',
+        cr_col_hand_pct: 'Handover %',
+        cr_grand_total: 'GRAND TOTAL',
+        cr_sig_prepared: 'Prepared By',
+        cr_sig_pm: 'Project Manager',
+        cr_sig_client: 'Client Representative',
+        cr_st_completed: 'Completed (100%)',
+        cr_st_attention: 'Attention Required',
+        cr_st_active: 'Active / On Schedule',
         login_user_lbl: 'Username or Id Care *',
         login_user_ph: 'e.g. Sothea, Admin, or 123',
         login_pass_lbl: 'Password *',
@@ -2982,8 +3034,60 @@
         cm_del_cust_msg: 'តើអ្នកប្រាកដថាចង់លុបអតិថិជននេះចេញពី Master_Customers មែនទេ?',
         cm_del_cust_btn: '🗑️ លុបអតិថិជន',
         master_sync_note: 'ទិន្នន័យមេទាំងអស់ធ្វើសមកាលកម្មផ្ទាល់ជាមួយ បង្កើត WO រោងចក្រ និងសិទ្ធិប្រើប្រាស់។',
-        login_title: 'DiamondOps Control Tower',
-        login_subtitle: 'Diamond Glass · មជ្ឈមណ្ឌលគ្រប់គ្រងផលិតកម្ម និងការដ្ឋាន',
+        login_title: 'Diamond Glass Processing',
+        login_subtitle: 'ដាយមិនក្លាស · GLASS PROCESSING',
+        ct_scanned_line: 'បន្ទាត់ដែលបានស្កេន',
+        ct_matched_line: 'ត្រូវនឹងបន្ទាត់ដែលបានស្កេន',
+        ct_switch_all_lines: 'មើលគ្រប់បន្ទាត់ទាំងអស់ ({n})',
+        ct_tap_row_hint: 'ចុចលើជួរដើម្បីបើក និងបញ្ចូលចំនួន',
+        ct_batch_remark_btn: 'កំណត់ចំណាំសរុប...',
+        ct_qty_to_process: 'ចំនួនត្រូវកត់ត្រា',
+        ct_search_lines_ph: 'ស្វែងរក ItemCode / # / កំណត់ចំណាំ...',
+        ct_all_chip: 'ទាំងអស់',
+        ct_piece_qr_btn: 'QR បំណែក (1/N)',
+        ct_focus_btn: 'ផ្តោត១ជួរ',
+        ct_next_lbl: 'បន្ទាប់',
+        ct_locked_short: 'បានចាក់សោ',
+        ct_ready_handover: 'រួចរាល់សម្រាប់ប្រគល់បន្ត',
+        ct_tap_set_qty: 'ចុចលើជួរដើម្បីបញ្ចូលចំនួន',
+        btn_client_report_a4: '📄 របាយការណ៍អតិថិជន (A4)',
+        cr_modal_title: 'របាយការណ៍វឌ្ឍនភាពគម្រោងប្រចាំសប្តាហ៍ (A4 សម្រាប់អតិថិជន)',
+        cr_modal_sub: 'ដាយមិនក្លាស · លាក់លេខ WO ផ្ទៃក្នុង ឈ្មោះបុគ្គលិក និងកំណត់ចំណាំ Rework ដោយស្វ័យប្រវត្តិ។',
+        cr_btn_print_pdf: '🖨️ ព្រីន / នាំចេញ PDF (A4 បញ្ឈរ)',
+        cr_report_subtitle: 'របាយការណ៍វឌ្ឍនភាពគម្រោងប្រចាំសប្តាហ៍',
+        cr_lbl_report_date: 'កាលបរិច្ឆេទរបាយការណ៍',
+        cr_lbl_project_name: 'ឈ្មោះគម្រោង',
+        cr_lbl_project_id: 'លេខកូដគម្រោង',
+        cr_lbl_customer: 'អតិថិជន / ម្ចាស់គម្រោង',
+        cr_lbl_schedule: 'កាលវិភាគ',
+        cr_kpi_total_scope: 'បរិមាណសរុប',
+        cr_kpi_overall_comp: 'ភាគរយសម្រេចសរុប',
+        cr_kpi_installed_site: 'បានដំឡើងនៅការដ្ឋាន',
+        cr_kpi_remaining_scope: 'បរិមាណនៅសល់',
+        cr_sec_milestones: 'វឌ្ឍនភាពតាមដំណាក់កាលសំខាន់ៗទាំង ៤',
+        cr_ms_fab: 'កំពុងផលិតក្នុងរោងចក្រ',
+        cr_ms_fab_sub: 'កាត់ស៊ុម ផ្គុំស៊ុមក្រៅ-ស្លាបក្នុង និងកែច្នៃកញ្ចក់',
+        cr_ms_deliv: 'បានដឹកជញ្ជូនដល់ការដ្ឋាន',
+        cr_ms_deliv_sub: 'ដឹកជញ្ជូនស៊ុម និងកញ្ចក់ដល់ការដ្ឋាន',
+        cr_ms_inst: 'បានដំឡើងនៅការដ្ឋាន',
+        cr_ms_inst_sub: 'ដំឡើងស៊ុម កញ្ចក់ គ្រឿងបន្លាស់ និងបាញ់ស៊ីលីកូន',
+        cr_ms_hand: 'ត្រួតពិនិត្យ QC និងប្រគល់',
+        cr_ms_hand_sub: 'បានត្រួតពិនិត្យគុណភាព និងប្រគល់ជូនអតិថិជន',
+        cr_sec_zone_table: 'វឌ្ឍនភាពលម្អិតតាមអគារ / តំបន់ (Block / Zone)',
+        cr_col_zone: 'អគារ / តំបន់',
+        cr_col_total_pcs: 'សរុប (Pcs)',
+        cr_col_total_sqm: 'សរុប (m²)',
+        cr_col_fab_pct: 'ផលិតរួច %',
+        cr_col_deliv_pct: 'ដឹកជញ្ជូន %',
+        cr_col_inst_pct: 'ដំឡើង %',
+        cr_col_hand_pct: 'ប្រគល់-QC %',
+        cr_grand_total: 'សរុបរួម',
+        cr_sig_prepared: 'រៀបចំដោយ',
+        cr_sig_pm: 'ប្រធានគ្រប់គ្រងគម្រោង',
+        cr_sig_client: 'តំណាងម្ចាស់គម្រោង',
+        cr_st_completed: 'បានបញ្ចប់ (100%)',
+        cr_st_attention: 'ត្រូវយកចិត្តទុកដាក់',
+        cr_st_active: 'ដំណើរការតាមផែនការ',
         login_user_lbl: 'ឈ្មោះអ្នកប្រើ ឬ Id Care *',
         login_user_ph: 'ឧ. Sothea, Admin ឬ 123',
         login_pass_lbl: 'ពាក្យសម្ងាត់ *',
@@ -3520,8 +3624,60 @@
         cm_del_cust_msg: '确定要从客户资料 (Master_Customers) 中删除该客户吗？',
         cm_del_cust_btn: '🗑️ 删除客户',
         master_sync_note: '以上基础资料表与创建工单、车间流程及权限体系实时同步。',
-        login_title: 'DiamondOps Control Tower',
-        login_subtitle: 'Diamond Glass · 工厂制造到现场安装控制塔',
+        login_title: 'Diamond Glass Processing',
+        login_subtitle: 'ដាយមិនក្លាស · GLASS PROCESSING',
+        ct_scanned_line: '已扫描明细行',
+        ct_matched_line: '已匹配扫描行',
+        ct_switch_all_lines: '切换查看全部明细 ({n})',
+        ct_tap_row_hint: '点击行展开并输入数量',
+        ct_batch_remark_btn: '批量备注...',
+        ct_qty_to_process: '本次处理数量',
+        ct_search_lines_ph: '搜索物料码 / # / 备注...',
+        ct_all_chip: '全部',
+        ct_piece_qr_btn: '单件二维码 (1/N)',
+        ct_focus_btn: '聚焦单行',
+        ct_next_lbl: '下道工序',
+        ct_locked_short: '已锁定',
+        ct_ready_handover: '待交接下道',
+        ct_tap_set_qty: '点击行输入数量',
+        btn_client_report_a4: '📄 客户进度报告 (A4)',
+        cr_modal_title: '每周项目执行进度报告 (客户版 A4)',
+        cr_modal_sub: 'Diamond Glass Processing · 自动隐藏内部工单号、操作员及返工记录。',
+        cr_btn_print_pdf: '🖨️ 打印 / 导出 PDF (A4 纵向)',
+        cr_report_subtitle: '每周项目执行进度报告',
+        cr_lbl_report_date: '报告日期',
+        cr_lbl_project_name: '项目名称',
+        cr_lbl_project_id: '项目编号',
+        cr_lbl_customer: '客户 / 业主',
+        cr_lbl_schedule: '计划工期',
+        cr_kpi_total_scope: '总工程量',
+        cr_kpi_overall_comp: '总体完工率',
+        cr_kpi_installed_site: '现场已安装',
+        cr_kpi_remaining_scope: '剩余工程量',
+        cr_sec_milestones: '项目交付里程碑 (4大阶段汇总)',
+        cr_ms_fab: '工厂制造中',
+        cr_ms_fab_sub: '铝材下料、外框/内扇组装、玻璃深加工',
+        cr_ms_deliv: '已送达现场',
+        cr_ms_deliv_sub: '铝框与玻璃物流送达工地',
+        cr_ms_inst: '现场已安装',
+        cr_ms_inst_sub: '铝框、玻璃、五金配件及打胶安装',
+        cr_ms_hand: '质检与交付',
+        cr_ms_hand_sub: '品质检验合格并完成交付',
+        cr_sec_zone_table: '按楼栋 / 区域进度明细 (Block / Zone)',
+        cr_col_zone: '楼栋 / 区域',
+        cr_col_total_pcs: '总件数',
+        cr_col_total_sqm: '总面积 (m²)',
+        cr_col_fab_pct: '制造 %',
+        cr_col_deliv_pct: '送货 %',
+        cr_col_inst_pct: '安装 %',
+        cr_col_hand_pct: '交付 %',
+        cr_grand_total: '合计',
+        cr_sig_prepared: '编制人',
+        cr_sig_pm: '项目经理',
+        cr_sig_client: '业主代表',
+        cr_st_completed: '已完工 (100%)',
+        cr_st_attention: '需重点关注',
+        cr_st_active: '正常推进中',
         login_user_lbl: '用户名或工号 (Id Care) *',
         login_user_ph: '例如 Sothea、Admin 或 123',
         login_pass_lbl: '密码 *',
@@ -3705,9 +3861,20 @@
         if (APP.quickPopup && APP.quickPopup.open && APP.quickPopup.detailId) renderQuickItemTransferPopup();
         if (APP.lineRouteModal && APP.lineRouteModal.open) renderLineRouteModal();
         if (APP.projectPortfolio && APP.projectPortfolio.detailModalOpen && APP.projectPortfolio.detailPrjKey) renderProjectDetailModal();
-      if (APP.projectPortfolio && APP.projectPortfolio.stageDrilldownOpen && APP.projectPortfolio.stageDrilldownBucket) renderStageBottleneckDrilldownModal();
+        if (APP.projectPortfolio && APP.projectPortfolio.stageDrilldownOpen && APP.projectPortfolio.stageDrilldownBucket) renderStageBottleneckDrilldownModal();
         if (APP.siteMatrix && APP.siteMatrix.open) renderSiteMatrixModal();
+        if (APP.clientReport && APP.clientReport.open) renderClientProgressReportModal();
+        if (APP.qrLabelModal && APP.qrLabelModal.open) renderQrLabelPrintModal();
       }
+    }
+
+    const UI_DEBOUNCE_TIMERS = {};
+    function debounceUi(key, fn, delayMs) {
+      if (UI_DEBOUNCE_TIMERS[key]) clearTimeout(UI_DEBOUNCE_TIMERS[key]);
+      UI_DEBOUNCE_TIMERS[key] = setTimeout(() => {
+        delete UI_DEBOUNCE_TIMERS[key];
+        fn();
+      }, delayMs || 150);
     }
 
     function getActiveStages() {
@@ -7471,19 +7638,24 @@
         }
         const reassignNote = res.reassignedFrom ? (' (auto-adjusted from ' + res.reassignedFrom + ')') : '';
         if (shouldReset) {
-          await loadData(false);
           newWorkOrder(true);
+          renderApp();
           showToast(
             (alsoConfirm ? '✅ Confirmed ' : '💾 Saved ') + savedWoId + reassignNote + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(2) + ' m²) · Ready for ' + APP.form.WO_ID,
             'success',
             { label: '🖨️ Print ' + savedWoId, onClick: () => printWoById(savedWoId) }
           );
+          loadData(false, null, true);
         } else {
-          await loadData(false, savedWoId);
+          APP.form.WO_ID = savedWoId;
+          APP.form.isEdit = true;
+          APP.form.Status = targetStatus;
+          renderApp();
           showToast(
             '💾 Saved Draft ' + savedWoId + reassignNote + ' (' + res.lineCount + ' items · ' + Number(res.Total_Sqm).toFixed(4) + ' m²).',
             'success'
           );
+          loadData(false, savedWoId, true);
         }
       } catch (err) {
         showToast(err.message, 'error');
@@ -8738,7 +8910,7 @@
                   <option value="">${esc(t('all_projects'))}</option>
                   ${prjOpts}
                 </select>
-                <input type="text" value="${esc(APP.filters.search)}" oninput="APP.filters.search = this.value; updateShopFloorListOnly();"
+                <input type="text" value="${esc(APP.filters.search)}" oninput="APP.filters.search = this.value; debounceUi('sf-search', updateShopFloorListOnly, 150);"
                   placeholder="${esc(t('search_sf_ph'))}" class="erp-input min-h-[44px] md:min-h-0 text-xs w-full md:w-48">
               </div>
             </div>
@@ -8920,13 +9092,15 @@
 
     function onModalControlTowerSearch(scopeKey, woId, fromStage, val) {
       if (APP.woModal) APP.woModal.search = val;
-      const listEl = document.getElementById('bt-tbody-' + scopeKey);
-      const countEl = document.getElementById('bt-row-count-' + scopeKey);
-      const stFilter = (APP.woModal && APP.woModal.statusFilter) || 'all';
-      const dRows = getBatchStageRows(woId, fromStage, val, stFilter);
-      if (listEl) listEl.innerHTML = renderControlTowerRowsHtml(dRows, fromStage, scopeKey, woId);
-      if (countEl) countEl.textContent = dRows.length + ' line' + (dRows.length === 1 ? '' : 's');
-      updateBatchSummaryBar(scopeKey);
+      debounceUi('ct-search-' + scopeKey, () => {
+        const listEl = document.getElementById('bt-tbody-' + scopeKey);
+        const countEl = document.getElementById('bt-row-count-' + scopeKey);
+        const stFilter = (APP.woModal && APP.woModal.statusFilter) || 'all';
+        const dRows = getBatchStageRows(woId, fromStage, val, stFilter);
+        if (listEl) listEl.innerHTML = renderControlTowerRowsHtml(dRows, fromStage, scopeKey, woId);
+        if (countEl) countEl.textContent = dRows.length + ' line' + (dRows.length === 1 ? '' : 's');
+        updateBatchSummaryBar(scopeKey);
+      }, 150);
     }
 
     function renderControlTowerRowsHtml(dRows, fromStage, scopeKey, woId) {
@@ -8979,7 +9153,7 @@
                   <span class="font-mono text-[11px] font-semibold text-slate-500 whitespace-nowrap">${d.Width_mm || 0}×${d.Height_mm || 0} mm</span>
                   <span class="px-1.5 py-0.2 rounded border font-mono text-[9.5px] font-extrabold shrink-0 ${catBadgeCls(cat)}">${esc(cat)}</span>
                   ${d.Block ? ('<span class="text-[10px] font-mono font-bold text-slate-500 truncate max-w-[110px]">' + esc(d.Block) + '</span>') : ''}
-                  ${isMatched ? '<span class="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[9.5px] font-extrabold shrink-0">🎯 Matched Scanned Line</span>' : ''}
+                  ${isMatched ? '<span class="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[9.5px] font-extrabold shrink-0">🎯 ' + esc(t('ct_matched_line')) + '</span>' : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -10526,9 +10700,11 @@
         if (!res || !res.ok) throw new Error((res && res.message) || 'Rework WO failed.');
         APP.woModal.reworkOpen = false;
         APP.woModal.focusFromStage = targetStage;
-        await loadData(false);
+        wo.Overall_Status = 'In Progress';
+        if (String(wo.Status || '').trim().toLowerCase() === 'completed') wo.Status = 'Confirmed';
         renderWoTransferModal();
         showToast('↩ Rework WO submitted for ' + woId + ' → ' + tStage(targetStage) + ' (unlocked)', 'warn');
+        loadData(false, null, true);
       } catch (err) {
         showErr(err.message || 'Rework WO failed.');
         showToast(err.message || 'Rework WO failed.', 'error');
@@ -10697,7 +10873,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">🎯 Scanned Line</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">🎯 ${esc(t('ct_scanned_line'))}</span>
                   <span class="px-2 py-0.5 rounded border font-mono text-[10.5px] font-extrabold ${catCls}">${esc(cat)}</span>
                   ${d.Block ? '<span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono text-[10.5px] font-extrabold">' + esc(d.Block) + '</span>' : ''}
                 </div>
@@ -10721,15 +10897,15 @@
                 </select>
               </div>
               <div class="flex items-center gap-1.5 text-[11px] font-extrabold">
-                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">To-Do: ${todo}</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Ready: ${ready}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">${esc(t('todo'))}: ${todo}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${esc(t('ready'))}: ${ready}</span>
               </div>
             </div>
 
             <div class="pt-1 space-y-1.5">
               <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">
-                <span>Quantity to Process</span>
-                <span class="font-mono text-slate-700">Max ${avail} pcs</span>
+                <span>${esc(t('ct_qty_to_process'))}</span>
+                <span class="font-mono text-slate-700">${esc(t('max_label'))} ${avail} pcs</span>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="stepBatchRowQty('${esc(scopeKey)}', '${esc(d.Detail_ID)}', -1)"
@@ -10754,7 +10930,7 @@
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
               <span class="text-slate-400 font-mono">${esc(d.Detail_ID)}</span>
               <button type="button" onclick="toggleWoModalIsolation(false)" class="font-extrabold text-slate-500 hover:text-blue-700 hover:underline cursor-pointer">
-                Switch to All Lines (${allStageRows.length}) ›
+                ${esc(t('ct_switch_all_lines', { n: allStageRows.length }))} ›
               </button>
             </div>
           </div>
@@ -10826,7 +11002,7 @@
               ${selectedFromStage ? `
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
                   <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                    <span class="text-[10.5px] font-extrabold text-slate-500 whitespace-nowrap shrink-0">Next ➔</span>
+                    <span class="text-[10.5px] font-extrabold text-slate-500 whitespace-nowrap shrink-0">${esc(t('ct_next_lbl'))} ➔</span>
                     <select id="bt-to-${esc(scopeKey)}" ${isWoLocked ? 'disabled' : ''} class="erp-input h-9 text-xs font-extrabold flex-1 min-w-0 ${isWoLocked ? 'bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed' : 'text-indigo-800'}">
                       ${toOpts}
                     </select>
@@ -10851,27 +11027,27 @@
                   <div class="relative flex-1 min-w-0">
                     <input id="bt-search-${esc(scopeKey)}" type="text" value="${esc(APP.woModal.search || '')}"
                       oninput="onModalControlTowerSearch('${esc(scopeKey)}', '${esc(wo.WO_ID)}', '${esc(selectedFromStage)}', this.value)"
-                      placeholder="Search ItemCode / # / Remark..."
+                      placeholder="${esc(t('ct_search_lines_ph'))}"
                       class="erp-input h-9 text-xs font-semibold pl-3 pr-3 bg-white">
                   </div>
                   <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
                     <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-extrabold" role="group" aria-label="Line Status Filter">
                       <button type="button" onclick="setWoModalStatusFilter('todo')"
-                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'todo' ? 'bg-amber-500 text-white' : 'text-slate-600 hover:text-slate-900'}">To-Do (${todoRowCount})</button>
+                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'todo' ? 'bg-amber-500 text-white' : 'text-slate-600 hover:text-slate-900'}">${esc(t('todo'))} (${todoRowCount})</button>
                       <button type="button" onclick="setWoModalStatusFilter('ready')"
-                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'ready' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-slate-900'}">Ready (${readyRowCount})</button>
+                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'ready' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-slate-900'}">${esc(t('ready'))} (${readyRowCount})</button>
                       <button type="button" onclick="setWoModalStatusFilter('all')"
-                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">All (${allStageRows.length})</button>
+                        class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">${esc(t('ct_all_chip'))} (${allStageRows.length})</button>
                     </div>
                     ${matchedRow ? `
-                      <button type="button" onclick="toggleWoModalIsolation(true)" title="Return to Single-Item Focus Mode"
-                        class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold whitespace-nowrap">🎯 Focus</button>
+                      <button type="button" onclick="toggleWoModalIsolation(true)" title="${esc(t('ct_focus_btn'))}"
+                        class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold whitespace-nowrap">🎯 ${esc(t('ct_focus_btn'))}</button>
                     ` : ''}
                   </div>
                 </div>
 
                 <div class="px-3 py-1 bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-between gap-2">
-                  <span>Tap a row to expand &amp; edit qty</span>
+                  <span>${esc(t('ct_tap_row_hint'))}</span>
                   <span id="bt-row-count-${esc(scopeKey)}" class="font-mono text-cyan-300">${visibleStageRows.length} line${visibleStageRows.length === 1 ? '' : 's'} · ${totalAvailPcs} pcs</span>
                 </div>
 
@@ -10919,7 +11095,7 @@
             <div class="flex items-center justify-between gap-2">
               <button type="button" id="ct-remark-trigger-${esc(scopeKey)}" ${isWoLocked ? 'disabled' : ''} onclick="toggleWoModalRemarkOpen(true)"
                 class="${APP.woModal.remarkExpanded ? 'hidden' : 'inline-flex'} items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 truncate disabled:opacity-50 cursor-pointer">
-                <span>💬</span><span>Batch Remark...</span>
+                <span>💬</span><span>${esc(t('ct_batch_remark_btn'))}</span>
               </button>
               <div id="ct-remark-wrap-${esc(scopeKey)}" class="${APP.woModal.remarkExpanded ? 'flex' : 'hidden'} items-center gap-1 flex-1 min-w-0">
                 <input id="bt-remark-${esc(scopeKey)}" type="text" ${isWoLocked ? 'disabled' : ''} placeholder="${esc(t('batch_remark_ph'))}"
@@ -10927,7 +11103,7 @@
                 <button type="button" onclick="toggleWoModalRemarkOpen(false)" class="text-slate-400 hover:text-slate-700 px-1.5 text-xs font-extrabold">✕</button>
               </div>
               <div id="bt-summary-${esc(scopeKey)}" class="text-[11px] font-extrabold ${isWoLocked ? 'text-emerald-700' : 'text-slate-600'} text-right truncate">
-                ${isWoLocked ? '🔒 Locked' : (isDoneStage ? 'Rework Ready' : (totalTodoPcs <= 0 ? '✓ Ready for Handover' : 'Tap row to set qty'))}
+                ${isWoLocked ? ('🔒 ' + esc(t('ct_locked_short'))) : (isDoneStage ? 'Rework Ready' : (totalTodoPcs <= 0 ? ('✓ ' + esc(t('ct_ready_handover'))) : esc(t('ct_tap_set_qty'))))}
               </div>
             </div>
             <div class="grid ${isDoneStage ? 'grid-cols-1' : 'grid-cols-2'} gap-2">
@@ -10951,7 +11127,7 @@
             </div>
             <div class="flex items-center justify-end gap-1.5 flex-wrap">
               ${hasPermission('label.print_qr') ? `<button type="button" id="btn-modal-qr-labels" onclick="openQrLabelPrintModal('${esc(wo.WO_ID)}', false)"
-                class="h-8 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold transition">🏷️ Piece QR (1/N)</button>` : ''}
+                class="h-8 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold transition">🏷️ ${esc(t('ct_piece_qr_btn'))}</button>` : ''}
               ${canReworkWo ? '<button type="button" id="btn-wo-rework-completed" onclick="toggleWoCompletedReworkPanel()" class="h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold">↩ Rework</button>' : ''}
               ${canAccessTab('create-wo') ? '<button type="button" onclick="closeWoTransferModal(); loadWoIntoForm(\'' + esc(wo.WO_ID) + '\');" class="h-8 px-2.5 rounded-lg border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-50">' + esc(t('modal_erp_editor')) + '</button>' : ''}
               <button type="button" onclick="closeWoTransferModal()" class="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">${esc(t('modal_done_close'))}</button>
@@ -15143,7 +15319,7 @@
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button type="button" id="btn-portfolio-client-report" onclick="openClientProgressReportModal('')"
                 class="min-h-[36px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-xs transition">
-                📄 Client Report (A4)
+                ${esc(t('btn_client_report_a4'))}
               </button>
               <button type="button" id="btn-portfolio-site-matrix" onclick="openSiteMatrixModal('')"
                 class="min-h-[36px] sm:min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-xs transition">
@@ -15653,7 +15829,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btn-detail-client-report" onclick="closeProjectDetailModal(); openClientProgressReportModal('${esc(p.key)}');"
               class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">
-              📄 Client Report (A4)
+              ${esc(t('btn_client_report_a4'))}
             </button>
             <button type="button" id="btn-detail-site-matrix" onclick="closeProjectDetailModal(); openSiteMatrixModal('${esc(p.key)}');"
               class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs transition">
@@ -15781,10 +15957,10 @@
         remainingSqm: remainingSqm,
         overallPct: pctOf(completedQty, totalQty),
         milestones: [
-          { key: 'fab', label: 'In Fabrication', sub: 'Frame Cutting, Outer Frame & Sash Assembly, Glass Processing', qty: fabQty, sqm: fabSqm, pct: pctOf(fabQty, totalQty), color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
-          { key: 'deliv', label: 'Delivered to Site', sub: 'Frame & Glass Logistics Delivered', qty: delivQty, sqm: delivSqm, pct: pctOf(delivQty, totalQty), color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
-          { key: 'inst', label: 'Site Installed', sub: 'Frame, Glass, Accessories & Sealant Installed', qty: instQty, sqm: instSqm, pct: pctOf(instQty, totalQty), color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
-          { key: 'hand', label: 'QC & Handover', sub: 'Quality Inspected & Ready for / Completed Handover', qty: handQty, sqm: handSqm, pct: pctOf(handQty, totalQty), color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' }
+          { key: 'fab', label: t('cr_ms_fab'), sub: t('cr_ms_fab_sub'), qty: fabQty, sqm: fabSqm, pct: pctOf(fabQty, totalQty), color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
+          { key: 'deliv', label: t('cr_ms_deliv'), sub: t('cr_ms_deliv_sub'), qty: delivQty, sqm: delivSqm, pct: pctOf(delivQty, totalQty), color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
+          { key: 'inst', label: t('cr_ms_inst'), sub: t('cr_ms_inst_sub'), qty: instQty, sqm: instSqm, pct: pctOf(instQty, totalQty), color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
+          { key: 'hand', label: t('cr_ms_hand'), sub: t('cr_ms_hand_sub'), qty: handQty, sqm: handSqm, pct: pctOf(handQty, totalQty), color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' }
         ],
         installedQty: instQty,
         installedSqm: instSqm,
@@ -15797,7 +15973,7 @@
       const repDate = reportDate || todayYmd();
       const logoSrc = (typeof window !== 'undefined' && window.APP_LOGO_DATA_URI) ? window.APP_LOGO_DATA_URI : 'LogoDiamong.jpg';
       const timelineStr = (p.startDate || '—') + ' ➔ ' + (p.latestCloseDate || '—');
-      const statusLabel = p.isCompleted ? 'Completed (100%)' : (p.isOverdue ? 'Attention Required' : 'Active / On Schedule');
+      const statusLabel = p.isCompleted ? t('cr_st_completed') : (p.isOverdue ? t('cr_st_attention') : t('cr_st_active'));
       const statusBg = p.isCompleted ? '#dcfce7' : (p.isOverdue ? '#fee2e2' : '#dbeafe');
       const statusFg = p.isCompleted ? '#166534' : (p.isOverdue ? '#991b1b' : '#1e40af');
 
@@ -15832,18 +16008,20 @@
 
       return `
         <div class="client-report-a4" style="color:#0f172a;font-family:'Inter','Kantumruy Pro','Noto Sans SC',sans-serif;">
-          <!-- Executive Brand Header -->
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:12px;gap:12px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${logoSrc}" alt="Diamond Glass" style="width:42px;height:42px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;padding:2px;background:#fff;">
-              <div>
-                <div style="font-size:16px;font-weight:900;letter-spacing:-0.01em;color:#0f172a;line-height:1.15;">DiamondOps Control Tower</div>
-                <div style="font-size:10px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.06em;">Diamond Glass · Weekly Executive Project Progress Report</div>
+          <!-- Official Company Letterhead Header -->
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:12px;gap:12px;">
+            <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">
+              <img src="${logoSrc}" alt="Diamond Glass" style="width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;padding:2px;background:#fff;flex-shrink:0;">
+              <div style="min-width:0;">
+                <div class="kh" style="font-size:15px;font-weight:900;letter-spacing:-0.01em;color:#0f172a;line-height:1.25;">ដាយមិនក្លាស / Diamond Glass <span style="font-size:10.5px;font-weight:800;color:#2563eb;letter-spacing:0.06em;margin-left:4px;">GLASS PROCESSING</span></div>
+                <div style="font-size:8.5px;color:#334155;line-height:1.35;margin-top:2px;">Glass Factory, Chamkar Doung Blvd., Borey Kammakor District, Sangkat Cherng Ek, Khan Dong Keao, Phnom Penh, Cambodia.</div>
+                <div style="font-size:8.5px;color:#475569;line-height:1.35;">Tel: 023 900 181 / 095/086 368 222 / 098 765 148 | E-mail: info@diamondglasskh.com | www.diamondglasskh.com</div>
+                <div class="kh" style="font-size:10.5px;font-weight:800;color:#0f172a;margin-top:4px;text-transform:uppercase;letter-spacing:0.03em;">${esc(t('cr_report_subtitle'))}</div>
               </div>
             </div>
-            <div style="text-align:right;">
+            <div style="text-align:right;flex-shrink:0;">
               <div style="display:inline-block;padding:2px 8px;border-radius:999px;background:${statusBg};color:${statusFg};font-size:9.5px;font-weight:800;margin-bottom:3px;">${esc(statusLabel)}</div>
-              <div style="font-size:10px;color:#475569;">Report Date: <strong style="color:#0f172a;font-family:monospace;">${esc(repDate)}</strong></div>
+              <div style="font-size:9.5px;color:#475569;">${esc(t('cr_lbl_report_date'))}: <strong style="color:#0f172a;font-family:monospace;">${esc(repDate)}</strong></div>
             </div>
           </div>
 
@@ -15851,15 +16029,15 @@
           <table class="cr-meta-tbl" style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10.5px;">
             <tbody>
               <tr>
-                <td style="width:16%;background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">Project Name</td>
-                <td style="width:44%;font-weight:800;color:#0f172a;border:1px solid #cbd5e1;padding:5px 8px;">${esc(p.projectName || '—')}</td>
-                <td style="width:16%;background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">Project ID</td>
+                <td style="width:18%;background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">${esc(t('cr_lbl_project_name'))}</td>
+                <td style="width:42%;font-weight:800;color:#0f172a;border:1px solid #cbd5e1;padding:5px 8px;">${esc(p.projectName || '—')}</td>
+                <td style="width:16%;background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">${esc(t('cr_lbl_project_id'))}</td>
                 <td style="width:24%;font-family:monospace;font-weight:800;color:#1d4ed8;border:1px solid #cbd5e1;padding:5px 8px;">${esc(p.prjId || '—')}</td>
               </tr>
               <tr>
-                <td style="background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">Customer / Client</td>
+                <td style="background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">${esc(t('cr_lbl_customer'))}</td>
                 <td style="font-weight:700;color:#0f172a;border:1px solid #cbd5e1;padding:5px 8px;">${esc(p.customerName || '—')}</td>
-                <td style="background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">Schedule</td>
+                <td style="background:#f8fafc;font-weight:800;color:#475569;border:1px solid #cbd5e1;padding:5px 8px;">${esc(t('cr_lbl_schedule'))}</td>
                 <td style="font-family:monospace;font-weight:700;color:#0f172a;border:1px solid #cbd5e1;padding:5px 8px;">${esc(timelineStr)}</td>
               </tr>
             </tbody>
@@ -15868,22 +16046,22 @@
           <!-- 4 Executive KPI Cards -->
           <div class="cr-keep" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
             <div style="border:1px solid #cbd5e1;border-top:3px solid #0f172a;border-radius:8px;padding:8px 10px;background:#ffffff;">
-              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#64748b;">Total Scope</div>
+              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#64748b;">${esc(t('cr_kpi_total_scope'))}</div>
               <div style="font-family:monospace;font-size:15px;font-weight:900;color:#0f172a;margin-top:2px;">${m.totalQty} <span style="font-size:10px;font-weight:700;color:#64748b;">pcs</span></div>
               <div style="font-family:monospace;font-size:10px;font-weight:700;color:#2563eb;">${m.totalSqm.toFixed(2)} m²</div>
             </div>
             <div style="border:1px solid #a7f3d0;border-top:3px solid #059669;border-radius:8px;padding:8px 10px;background:#ecfdf5;">
-              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#047857;">Overall Completion</div>
+              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#047857;">${esc(t('cr_kpi_overall_comp'))}</div>
               <div style="font-family:monospace;font-size:15px;font-weight:900;color:#065f46;margin-top:2px;">${m.overallPct}%</div>
               <div style="font-family:monospace;font-size:10px;font-weight:700;color:#047857;">${m.completedQty} pcs · ${m.completedSqm.toFixed(2)} m²</div>
             </div>
             <div style="border:1px solid #ddd6fe;border-top:3px solid #7c3aed;border-radius:8px;padding:8px 10px;background:#f5f3ff;">
-              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#6d28d9;">Installed at Site</div>
+              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#6d28d9;">${esc(t('cr_kpi_installed_site'))}</div>
               <div style="font-family:monospace;font-size:15px;font-weight:900;color:#5b21b6;margin-top:2px;">${m.installedQty} <span style="font-size:10px;font-weight:700;color:#7c3aed;">pcs</span></div>
               <div style="font-family:monospace;font-size:10px;font-weight:700;color:#6d28d9;">${m.installedSqm.toFixed(2)} m²</div>
             </div>
             <div style="border:1px solid #fde68a;border-top:3px solid #d97706;border-radius:8px;padding:8px 10px;background:#fffbeb;">
-              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#b45309;">Remaining Scope</div>
+              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#b45309;">${esc(t('cr_kpi_remaining_scope'))}</div>
               <div style="font-family:monospace;font-size:15px;font-weight:900;color:#92400e;margin-top:2px;">${m.remainingQty} <span style="font-size:10px;font-weight:700;color:#b45309;">pcs</span></div>
               <div style="font-family:monospace;font-size:10px;font-weight:700;color:#b45309;">${m.remainingSqm.toFixed(2)} m²</div>
             </div>
@@ -15891,29 +16069,29 @@
 
           <!-- 4 Client Milestones Progress Bars -->
           <div class="cr-keep" style="margin-bottom:12px;">
-            <div style="font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a;margin-bottom:6px;">Project Delivery Milestones (4-Stage Executive Summary)</div>
+            <div style="font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a;margin-bottom:6px;">${esc(t('cr_sec_milestones'))}</div>
             ${milestoneBarsHtml}
           </div>
 
           <!-- Compact Block / Zone Summary Table -->
           <div style="margin-bottom:16px;">
-            <div style="font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a;margin-bottom:6px;">Progress Breakdown by Block / Zone (${m.blocks.length} Zone${m.blocks.length === 1 ? '' : 's'})</div>
+            <div style="font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a;margin-bottom:6px;">${esc(t('cr_sec_zone_table'))} (${m.blocks.length})</div>
             <table style="width:100%;border-collapse:collapse;font-size:10px;">
               <thead>
                 <tr style="background:#e2e8f0;color:#0f172a;">
-                  <th style="text-align:left;border:1px solid #94a3b8;padding:5px 7px;">Block / Zone</th>
-                  <th style="text-align:right;border:1px solid #94a3b8;padding:5px 7px;width:11%;">Total Pcs</th>
-                  <th style="text-align:right;border:1px solid #94a3b8;padding:5px 7px;width:13%;">Total m²</th>
-                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">Fabricated %</th>
-                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">Delivered %</th>
-                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">Installed %</th>
-                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">Handover %</th>
+                  <th style="text-align:left;border:1px solid #94a3b8;padding:5px 7px;">${esc(t('cr_col_zone'))}</th>
+                  <th style="text-align:right;border:1px solid #94a3b8;padding:5px 7px;width:11%;">${esc(t('cr_col_total_pcs'))}</th>
+                  <th style="text-align:right;border:1px solid #94a3b8;padding:5px 7px;width:13%;">${esc(t('cr_col_total_sqm'))}</th>
+                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">${esc(t('cr_col_fab_pct'))}</th>
+                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">${esc(t('cr_col_deliv_pct'))}</th>
+                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">${esc(t('cr_col_inst_pct'))}</th>
+                  <th style="text-align:center;border:1px solid #94a3b8;padding:5px 7px;width:13%;">${esc(t('cr_col_hand_pct'))}</th>
                 </tr>
               </thead>
               <tbody>${blockRowsHtml}</tbody>
               <tfoot>
                 <tr style="background:#f1f5f9;font-weight:900;">
-                  <td style="border:1px solid #94a3b8;padding:5px 7px;">GRAND TOTAL</td>
+                  <td style="border:1px solid #94a3b8;padding:5px 7px;">${esc(t('cr_grand_total'))}</td>
                   <td style="text-align:right;font-family:monospace;border:1px solid #94a3b8;padding:5px 7px;">${m.totalQty}</td>
                   <td style="text-align:right;font-family:monospace;border:1px solid #94a3b8;padding:5px 7px;">${m.totalSqm.toFixed(2)}</td>
                   <td style="text-align:center;font-family:monospace;color:#1d4ed8;border:1px solid #94a3b8;padding:5px 7px;">${m.milestones[0].pct}%</td>
@@ -15929,17 +16107,17 @@
           <div class="cr-keep print-keep-together" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px;text-align:center;font-size:10px;">
             <div>
               <div style="border-bottom:1px solid #334155;height:40px;"></div>
-              <div style="margin-top:5px;font-weight:800;color:#0f172a;">Prepared By</div>
-              <div style="font-size:9px;color:#64748b;">Diamond Glass · Operations Team</div>
+              <div style="margin-top:5px;font-weight:800;color:#0f172a;">${esc(t('cr_sig_prepared'))}</div>
+              <div style="font-size:9px;color:#64748b;">Diamond Glass Processing</div>
             </div>
             <div>
               <div style="border-bottom:1px solid #334155;height:40px;"></div>
-              <div style="margin-top:5px;font-weight:800;color:#0f172a;">Project Manager</div>
-              <div style="font-size:9px;color:#64748b;">Diamond Glass · PMO Approval</div>
+              <div style="margin-top:5px;font-weight:800;color:#0f172a;">${esc(t('cr_sig_pm'))}</div>
+              <div style="font-size:9px;color:#64748b;">Diamond Glass Processing</div>
             </div>
             <div>
               <div style="border-bottom:1px solid #334155;height:40px;"></div>
-              <div style="margin-top:5px;font-weight:800;color:#0f172a;">Client Representative</div>
+              <div style="margin-top:5px;font-weight:800;color:#0f172a;">${esc(t('cr_sig_client'))}</div>
               <div style="font-size:9px;color:#64748b;">${esc(p.customerName || 'Project Owner / Developer')}</div>
             </div>
           </div>
@@ -16013,9 +16191,9 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span>📄</span>
-              <h3 class="font-extrabold text-sm sm:text-base truncate">Weekly Executive Project Progress Report (Client-Ready A4)</h3>
+              <h3 class="font-extrabold text-sm sm:text-base truncate">${esc(t('cr_modal_title'))}</h3>
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">DiamondOps Control Tower · Internal WO IDs, operators &amp; rework notes are automatically hidden.</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">${esc(t('cr_modal_sub'))}</p>
           </div>
           <button type="button" onclick="closeClientProgressReportModal()" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xl leading-none flex items-center justify-center shrink-0">×</button>
         </div>
@@ -16032,7 +16210,7 @@
           </div>
           <button type="button" onclick="printClientWeeklyReportA4()"
             class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition whitespace-nowrap">
-            🖨️ Print / Export PDF (A4 Portrait)
+            ${esc(t('cr_btn_print_pdf'))}
           </button>
         </div>
 
