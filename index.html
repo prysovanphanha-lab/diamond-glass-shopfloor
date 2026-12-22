@@ -2302,6 +2302,17 @@
         prj_stage_chip_delivery: 'Delivery',
         prj_stage_chip_install: 'Install',
         prj_stage_chip_qc: 'QC',
+        prj_kpi_on_track: 'On Track',
+        prj_kpi_at_risk: 'At Risk',
+        prj_kpi_overdue: 'Overdue',
+        prj_kpi_zero_overdue: '0 Overdue',
+        prj_kpi_completed_100: 'Completed (100%)',
+        prj_kpi_ontime_pct: '({pct}% on-time)',
+        prj_sort_lbl: 'Sort:',
+        prj_sort_soonest_due: 'Soonest Due',
+        prj_sort_most_overdue: 'Most Overdue',
+        prj_sort_highest_wip: 'Highest WIP (m²)',
+        prj_sort_lowest_pct: 'Lowest % Complete',
         prj_srch_recent: 'Recent Searches',
         prj_srch_clear_recent: 'Clear',
         prj_srch_quick_stages: 'Quick Stage Filters',
@@ -2891,7 +2902,18 @@
         prj_stage_chip_glass: 'កញ្ចក់',
         prj_stage_chip_delivery: 'ដឹកជញ្ជូន',
         prj_stage_chip_install: 'ដំឡើង',
-        prj_stage_chip_qc: 'QC',
+        prj_stage_chip_qc: 'ត្រួតពិនិត្យ QC',
+        prj_kpi_on_track: 'ដំណើរការល្អ',
+        prj_kpi_at_risk: 'មានហានិភ័យ',
+        prj_kpi_overdue: 'យឺតកាលកំណត់',
+        prj_kpi_zero_overdue: 'គ្មានយឺតយ៉ាវ',
+        prj_kpi_completed_100: 'បានបញ្ចប់ (100%)',
+        prj_kpi_ontime_pct: '({pct}% ទាន់ពេល)',
+        prj_sort_lbl: 'តម្រៀប៖',
+        prj_sort_soonest_due: 'ជិតដល់ថ្ងៃកំណត់បំផុត',
+        prj_sort_most_overdue: 'យឺតយ៉ាវខ្លាំងបំផុត',
+        prj_sort_highest_wip: 'ការងារកំពុងធ្វើច្រើនបំផុត (m²)',
+        prj_sort_lowest_pct: 'ភាគរយសម្រេចទាបបំផុត',
         prj_srch_recent: 'ការស្វែងរកថ្មីៗ',
         prj_srch_clear_recent: 'សម្អាត',
         prj_srch_quick_stages: 'ត្រងរហ័សតាមដំណាក់កាល',
@@ -3482,6 +3504,17 @@
         prj_stage_chip_delivery: '配送',
         prj_stage_chip_install: '安装',
         prj_stage_chip_qc: '质检 QC',
+        prj_kpi_on_track: '按期推进',
+        prj_kpi_at_risk: '存在风险',
+        prj_kpi_overdue: '已逾期',
+        prj_kpi_zero_overdue: '0 逾期',
+        prj_kpi_completed_100: '已完工 (100%)',
+        prj_kpi_ontime_pct: '({pct}% 准时)',
+        prj_sort_lbl: '排序：',
+        prj_sort_soonest_due: '最近到期',
+        prj_sort_most_overdue: '逾期最久',
+        prj_sort_highest_wip: '在制品面积最大 (m²)',
+        prj_sort_lowest_pct: '完工率最低',
         prj_srch_recent: '最近搜索',
         prj_srch_clear_recent: '清空',
         prj_srch_quick_stages: '快速工序筛选',
@@ -14586,8 +14619,8 @@
       if (st === 'completed') {
         return {
           key: 'completed',
-          label: 'Completed (100%)',
-          shortLabel: 'Completed',
+          label: t('prj_kpi_completed_100'),
+          shortLabel: t('prj_bkt_completed'),
           badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
           barCls: 'bg-gradient-to-r from-emerald-500 to-green-500',
           ringColor: '#10b981',
@@ -14598,8 +14631,8 @@
       if (st === 'overdue') {
         return {
           key: 'overdue',
-          label: 'Overdue',
-          shortLabel: 'Overdue',
+          label: t('prj_kpi_overdue'),
+          shortLabel: t('prj_kpi_overdue'),
           badgeCls: 'bg-rose-600 text-white border-rose-700',
           barCls: 'bg-gradient-to-r from-rose-500 to-red-600',
           ringColor: '#e11d48',
@@ -14610,8 +14643,8 @@
       if (st === 'at_risk') {
         return {
           key: 'at_risk',
-          label: 'At Risk',
-          shortLabel: 'At Risk',
+          label: t('prj_kpi_at_risk'),
+          shortLabel: t('prj_kpi_at_risk'),
           badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
           barCls: 'bg-gradient-to-r from-amber-500 to-orange-500',
           ringColor: '#d97706',
@@ -14621,8 +14654,8 @@
       }
       return {
         key: 'on_track',
-        label: 'On Track',
-        shortLabel: 'On Track',
+        label: t('prj_kpi_on_track'),
+        shortLabel: t('prj_kpi_on_track'),
         badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         barCls: 'bg-gradient-to-r from-blue-600 to-cyan-500',
         ringColor: '#2563eb',
@@ -15295,10 +15328,10 @@
 
       const pills = [
         { id: 'all', label: t('prj_filter_all'), count: totCount, activeCls: 'bg-slate-900 text-white border-slate-900' },
-        { id: 'on_track', label: 'On Track', count: onTrackList.length, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-        { id: 'at_risk', label: 'At Risk', count: atRiskList.length, activeCls: 'bg-amber-500 text-white border-amber-500', warn: atRiskList.length > 0 },
-        { id: 'overdue', label: 'Overdue', count: overList.length, activeCls: 'bg-rose-600 text-white border-rose-600', alert: overList.length > 0 },
-        { id: 'completed', label: 'Completed (100%)', count: doneList.length, activeCls: 'bg-teal-600 text-white border-teal-600' }
+        { id: 'on_track', label: t('prj_kpi_on_track'), count: onTrackList.length, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+        { id: 'at_risk', label: t('prj_kpi_at_risk'), count: atRiskList.length, activeCls: 'bg-amber-500 text-white border-amber-500', warn: atRiskList.length > 0 },
+        { id: 'overdue', label: t('prj_kpi_overdue'), count: overList.length, activeCls: 'bg-rose-600 text-white border-rose-600', alert: overList.length > 0 },
+        { id: 'completed', label: t('prj_kpi_completed_100'), count: doneList.length, activeCls: 'bg-teal-600 text-white border-teal-600' }
       ];
 
       const isMobView = isMobileUiMode();
@@ -15357,7 +15390,7 @@
               <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 truncate">On Track</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 truncate">${esc(t('prj_kpi_on_track'))}</div>
                     <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5">${onTrackList.length}</div>
                   </div>
                   <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">🟢</div>
@@ -15375,7 +15408,7 @@
               <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 truncate">At Risk</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 truncate">${esc(t('prj_kpi_at_risk'))}</div>
                     <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-amber-700 mt-0.5">${atRiskList.length}</div>
                   </div>
                   <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">⏳</div>
@@ -15393,7 +15426,7 @@
               <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 truncate">Overdue</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 truncate">${esc(t('prj_kpi_overdue'))}</div>
                     <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold ${overList.length > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overList.length}</div>
                   </div>
                   <div class="prj-kpi-icon w-9 h-9 rounded-xl ${overList.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center text-lg shrink-0">${overList.length > 0 ? '⚠️' : '✓'}</div>
@@ -15401,7 +15434,7 @@
                 <div class="prj-kpi-foot mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px] font-bold">
                   ${overList.length > 0
                     ? '<span class="text-rose-700 font-mono truncate">' + overPcs + ' pcs WIP</span><span class="font-mono text-rose-700 shrink-0">' + overSqm.toFixed(1) + ' m²</span>'
-                    : '<span class="text-emerald-700 truncate">0 Overdue</span><span class="font-mono text-slate-400 shrink-0">0 m²</span>'}
+                    : '<span class="text-emerald-700 truncate">' + esc(t('prj_kpi_zero_overdue')) + '</span><span class="font-mono text-slate-400 shrink-0">0 m²</span>'}
                 </div>
               </div>
             </button>
@@ -15412,8 +15445,8 @@
               <div class="prj-kpi-body p-3.5 w-full">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 truncate">Completed (100%)</div>
-                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-teal-700 mt-0.5">${doneList.length}${onTimePct !== null ? (' <span class="text-xs font-bold text-emerald-600">(' + onTimePct + '% on-time)</span>') : ''}</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 truncate">${esc(t('prj_kpi_completed_100'))}</div>
+                    <div class="prj-kpi-val text-2xl sm:text-3xl font-extrabold text-teal-700 mt-0.5">${doneList.length}${onTimePct !== null ? (' <span class="text-xs font-bold text-emerald-600">' + esc(t('prj_kpi_ontime_pct', { pct: onTimePct })) + '</span>') : ''}</div>
                   </div>
                   <div class="prj-kpi-icon w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg shrink-0">✅</div>
                 </div>
@@ -15445,13 +15478,13 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <label for="prj-portfolio-sort" class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Sort:</label>
+                  <label for="prj-portfolio-sort" class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">${esc(t('prj_sort_lbl'))}</label>
                   <select id="prj-portfolio-sort" onchange="setProjectPortfolioSort(this.value)"
                     class="erp-input min-h-[40px] text-xs font-extrabold text-slate-800 bg-slate-50 border-slate-200 pr-7">
-                    <option value="soonest_due" ${curSort === 'soonest_due' ? 'selected' : ''}>Soonest Due</option>
-                    <option value="most_overdue" ${curSort === 'most_overdue' ? 'selected' : ''}>Most Overdue</option>
-                    <option value="highest_wip_m2" ${curSort === 'highest_wip_m2' ? 'selected' : ''}>Highest WIP (m²)</option>
-                    <option value="lowest_pct" ${curSort === 'lowest_pct' ? 'selected' : ''}>Lowest % Complete</option>
+                    <option value="soonest_due" ${curSort === 'soonest_due' ? 'selected' : ''}>${esc(t('prj_sort_soonest_due'))}</option>
+                    <option value="most_overdue" ${curSort === 'most_overdue' ? 'selected' : ''}>${esc(t('prj_sort_most_overdue'))}</option>
+                    <option value="highest_wip_m2" ${curSort === 'highest_wip_m2' ? 'selected' : ''}>${esc(t('prj_sort_highest_wip'))}</option>
+                    <option value="lowest_pct" ${curSort === 'lowest_pct' ? 'selected' : ''}>${esc(t('prj_sort_lowest_pct'))}</option>
                   </select>
                 </div>
               </div>
