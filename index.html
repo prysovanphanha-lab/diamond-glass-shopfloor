@@ -877,6 +877,13 @@
       border-width: 1.5px;
       border-radius: 10px;
     }
+    html[data-ui-mode="mobile"] #wo-transfer-modal-content .ct-focus-input {
+      min-height: 48px !important;
+      height: 48px !important;
+      font-size: 18px !important;
+      border-width: 2px !important;
+      border-radius: 12px !important;
+    }
     html[data-ui-mode="mobile"] #wo-transfer-modal-content [id^="bt-submit-"],
     html[data-ui-mode="mobile"] #wo-transfer-modal-content [id^="bt-done-"] {
       min-height: 44px !important;
@@ -7685,12 +7692,15 @@
     }
 
     // ==================== PIECE QR LABEL PRINT MODULE (1/N) ====================
-    function buildPieceQrPayload(woId) {
-      return String(woId || '').trim().toUpperCase();
+    function buildPieceQrPayload(woId, ln) {
+      const cleanWo = String(woId || '').trim().toUpperCase();
+      if (!ln) return cleanWo;
+      const lineId = String(ln.Detail_ID || (ln.Seq ? ('SEQ-' + ln.Seq) : '')).trim().toUpperCase();
+      return lineId ? (cleanWo + '|' + lineId) : cleanWo;
     }
 
     function buildMaterialQrPayload(woId, detailId, prjId, itemCode, widthMm, heightMm) {
-      return buildPieceQrPayload(woId);
+      return buildPieceQrPayload(woId, detailId ? { Detail_ID: detailId } : null);
     }
 
     function resolvePieceLabelCategory(ln, woMeta) {
@@ -7942,7 +7952,7 @@
       const allSelected = st.lines.length > 0 && selectedLines.length === st.lines.length;
 
       const previewLine = selectedLines[0] || st.lines[0];
-      const baseWoQrPayload = buildPieceQrPayload(st.wo.WO_ID);
+      const baseWoQrPayload = buildPieceQrPayload(st.wo.WO_ID, previewLine);
       const previewQr = baseWoQrPayload ? buildQrDataUrl(baseWoQrPayload, 120) : '';
       const previewCopies = previewLine ? Math.max(1, Number(previewLine.copies) || 1) : 1;
       const previewProj = st.wo.Project_Name || st.wo.PRJ_ID || '—';
@@ -8028,7 +8038,7 @@
               <span class="px-2 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 font-mono text-xs font-extrabold text-indigo-200">${esc(st.wo.WO_ID)}</span>
               ${previewProj !== '—' ? '<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 truncate max-w-[240px]">' + esc(previewProj) + '</span>' : ''}
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">Every sticker QR encodes base <strong class="font-mono text-white">${esc(baseWoQrPayload)}</strong> so scanning any piece opens this exact WO in Shop-Floor · Master A4 WO print stays unchanged.</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Every sticker QR encodes <strong class="font-mono text-white">WO_ID|Detail_ID</strong> so scanning any piece opens that exact line item in Single-Item Focus Mode · Master A4 WO print stays unchanged.</p>
           </div>
           <button type="button" onclick="closeQrLabelPrintModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-2xl leading-none flex items-center justify-center shrink-0">×</button>
         </div>
@@ -8144,11 +8154,11 @@
       let totalLabels = 0;
       const qrPxMap = { '50x30': 130, '60x40': 160, '80x40': 190, '90x50': 230, 'a4': 160 };
       const qrPxSize = qrPxMap[st.size] || 160;
-      const baseWoPayload = buildPieceQrPayload(st.wo.WO_ID);
-      const qrDataUrl = buildQrDataUrl(baseWoPayload, qrPxSize);
 
       targetLines.forEach(ln => {
         const copies = Math.max(1, Math.min(500, Math.round(Number(ln.copies) || 1)));
+        const lineQrPayload = buildPieceQrPayload(st.wo.WO_ID, ln);
+        const qrDataUrl = buildQrDataUrl(lineQrPayload, qrPxSize);
         for (let c = 1; c <= copies; c++) {
           cardsHtml.push(buildSingleQrLabelCardHtml(st.wo, ln, c, copies, qrDataUrl, st.size));
           totalLabels++;
@@ -9703,27 +9713,52 @@
 
     function openWoTransferByCode(rawCode) {
       const code = String(rawCode || '').trim().toUpperCase();
-      if (!code) return showToast('Enter or scan a Work Order barcode (WO26120001) or Line QR (WO26120001|DTL-0001).', 'warn');
+      if (!code) return showToast('Enter or scan a Work Order barcode (WO26120001) or Piece/Line QR (WO26120001|DTL-0001).', 'warn');
 
       if (code.indexOf('|') !== -1) {
-        const parts = code.split('|');
-        const scannedWo = String(parts[0] || '').trim().toUpperCase();
-        const scannedLine = String(parts[1] || '').trim().toUpperCase();
-        const wo = APP.workOrders.find(w => String(w.WO_ID).trim().toUpperCase() === scannedWo);
-        let dtl = APP.details.find(d => String(d.Detail_ID).trim().toUpperCase() === scannedLine);
-        if (!dtl && wo && scannedLine.indexOf('SEQ-') === 0) {
-          const seqNum = Number(scannedLine.replace('SEQ-', '')) || 0;
-          dtl = APP.details.find(d => String(d.WO_ID).trim().toUpperCase() === scannedWo && Number(d.Seq) === seqNum);
+        const parts = code.split('|').map(p => String(p || '').trim().toUpperCase());
+        const scannedWo = parts[0] || '';
+        const scannedLine = parts[1] || '';
+        const wo = APP.workOrders.find(w => String(w.WO_ID || '').trim().toUpperCase() === scannedWo);
+        const woDetails = APP.details.filter(d => String(d.WO_ID || '').trim().toUpperCase() === scannedWo);
+
+        let dtl = woDetails.find(d => String(d.Detail_ID || '').trim().toUpperCase() === scannedLine)
+          || APP.details.find(d => String(d.Detail_ID || '').trim().toUpperCase() === scannedLine);
+
+        if (!dtl && woDetails.length > 0 && (scannedLine.indexOf('SEQ-') === 0 || /^#?\d+$/.test(scannedLine))) {
+          const seqNum = Number(scannedLine.replace(/^SEQ-|^#/, '')) || 0;
+          if (seqNum > 0) {
+            dtl = woDetails.find(d => Number(d.Seq) === seqNum);
+          }
         }
+        // Fallback: match ItemCode + WxH from legacy 5-part material QR (WO|Detail|PRJ|ItemCode|WxH) or 3-part (WO|ItemCode|WxH)
+        if (!dtl && woDetails.length > 0) {
+          const candItemCode = parts.length >= 4 ? parts[3] : (parts.length >= 2 ? parts[1] : '');
+          const candDim = parts.length >= 5 ? parts[4] : (parts.length >= 3 ? parts[2] : '');
+          if (candItemCode && candDim && /^\d+[X×]\d+$/.test(candDim)) {
+            const normDim = candDim.replace('×', 'X');
+            dtl = woDetails.find(d =>
+              String(d.ItemCode || '').trim().toUpperCase() === candItemCode &&
+              (Math.round(Number(d.Width_mm) || 0) + 'X' + Math.round(Number(d.Height_mm) || 0)) === normDim
+            );
+          }
+          if (!dtl && candItemCode) {
+            const byCode = woDetails.filter(d => String(d.ItemCode || '').trim().toUpperCase() === candItemCode);
+            if (byCode.length === 1) dtl = byCode[0];
+          }
+        }
+
         if (dtl) {
           playScanBeep(true);
           const inp = document.getElementById('wo-scan-input');
           if (inp) inp.value = dtl.WO_ID + '|' + dtl.Detail_ID;
-          openQuickItemTransferPopup(dtl.WO_ID, dtl.Detail_ID, APP.activeStage);
+          openWoTransferModal(dtl.WO_ID, dtl.Detail_ID, APP.activeStage);
           return;
         }
         if (wo) {
           playScanBeep(true);
+          const inp = document.getElementById('wo-scan-input');
+          if (inp) inp.value = wo.WO_ID;
           openWoTransferModal(wo.WO_ID, '', APP.activeStage);
           return;
         }
@@ -9731,16 +9766,16 @@
         return showToast('Line Item QR not found: ' + code, 'error');
       }
 
-      const dtlDirect = APP.details.find(d => String(d.Detail_ID).trim().toUpperCase() === code);
+      const dtlDirect = APP.details.find(d => String(d.Detail_ID || '').trim().toUpperCase() === code);
       if (dtlDirect) {
         playScanBeep(true);
         const inp = document.getElementById('wo-scan-input');
         if (inp) inp.value = dtlDirect.WO_ID + '|' + dtlDirect.Detail_ID;
-        openQuickItemTransferPopup(dtlDirect.WO_ID, dtlDirect.Detail_ID, APP.activeStage);
+        openWoTransferModal(dtlDirect.WO_ID, dtlDirect.Detail_ID, APP.activeStage);
         return;
       }
 
-      const wo = APP.workOrders.find(w => String(w.WO_ID).trim().toUpperCase() === code);
+      const wo = APP.workOrders.find(w => String(w.WO_ID || '').trim().toUpperCase() === code);
       if (!wo) {
         playScanBeep(false);
         return showToast('Work Order not found: ' + code, 'error');
@@ -10513,8 +10548,8 @@
       const statusFilter = APP.woModal.statusFilter || 'all';
       const focusDid = APP.woModal.focusDetailId || '';
       const matchedRow = focusDid ? allStageRows.find(d => String(d.Detail_ID) === String(focusDid)) : null;
-      const isIsolated = Boolean(APP.woModal.isolateMatched && matchedRow && allStageRows.length > 1);
-      const visibleStageRows = isIsolated
+      const isSingleFocusMode = Boolean(APP.woModal.isolateMatched && matchedRow);
+      const visibleStageRows = isSingleFocusMode
         ? [matchedRow]
         : (selectedFromStage ? getBatchStageRows(wo.WO_ID, selectedFromStage, APP.woModal.search, statusFilter) : []);
 
@@ -10581,6 +10616,87 @@
       `;
       }).join('');
 
+      const singleFocusCardHtml = (isSingleFocusMode && matchedRow) ? (() => {
+        const d = matchedRow;
+        const avail = getDetailQtyAtStage(d, selectedFromStage);
+        const todo = getDetailTodoAtStage(d, selectedFromStage);
+        const ready = getDetailReadyAtStage(d, selectedFromStage);
+        const orderQty = Math.max(1, Math.round(Number(d.Qty) || 1));
+        const prefillQty = isWoLocked ? 0 : (todo > 0 ? Math.min(1, todo) : Math.min(1, avail));
+        const inputId = 'bt-qty-' + scopeKey + '-' + d.Detail_ID;
+        const cat = resolvePieceLabelCategory(d, wo);
+        const catCls = cat.indexOf('SASH') !== -1
+          ? 'bg-violet-100 text-violet-900 border-violet-300'
+          : (cat.indexOf('GLASS') !== -1 ? 'bg-cyan-100 text-cyan-900 border-cyan-300' : 'bg-amber-100 text-amber-900 border-amber-300');
+        return `
+          <div id="bt-tbody-${esc(scopeKey)}" class="ct-single-focus-card bg-white rounded-2xl border-2 border-emerald-400 shadow-sm p-4 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">🎯 Scanned Line</span>
+                  <span class="px-2 py-0.5 rounded border font-mono text-[10.5px] font-extrabold ${catCls}">${esc(cat)}</span>
+                  ${d.Block ? '<span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono text-[10.5px] font-extrabold">' + esc(d.Block) + '</span>' : ''}
+                </div>
+                <div class="font-mono text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                  #${d.Seq || 1} · ${esc(d.ItemCode || d.Detail_ID)} · <span class="text-blue-700">${d.Width_mm || 0}×${d.Height_mm || 0} mm</span>
+                </div>
+                ${d.Description ? '<div class="text-xs text-slate-600 kh leading-snug">' + esc(d.Description) + '</div>' : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono text-xs font-extrabold text-slate-900">${avail} / ${orderQty} pcs</div>
+                ${Number(d.Area_Sqm || 0) > 0 ? '<div class="font-mono text-[11px] font-bold text-slate-500">' + Number(d.Area_Sqm).toFixed(2) + ' m²</div>' : ''}
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-800 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg bg-blue-600 text-white">${esc(tStage(selectedFromStage))}</span>
+                <span class="text-slate-400">➔</span>
+                <select id="bt-to-${esc(scopeKey)}" ${isWoLocked ? 'disabled' : ''} class="erp-input h-8 w-auto text-xs font-extrabold ${isWoLocked ? 'bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed' : 'text-indigo-800 bg-white'}">
+                  ${toOpts}
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">To-Do: ${todo}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Ready: ${ready}</span>
+              </div>
+            </div>
+
+            <div class="pt-1 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">
+                <span>Quantity to Process</span>
+                <span class="font-mono text-slate-700">Max ${avail} pcs</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="stepBatchRowQty('${esc(scopeKey)}', '${esc(d.Detail_ID)}', -1)"
+                  aria-label="Decrease quantity"
+                  class="ct-focus-stepper w-12 h-12 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-900 text-xl font-extrabold flex items-center justify-center disabled:opacity-40 shrink-0">−</button>
+                <input id="${esc(inputId)}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="${avail}" value="${prefillQty}"
+                  data-batch-scope="${esc(scopeKey)}" data-detail-id="${esc(d.Detail_ID)}" data-max="${avail}" data-todo="${todo}" data-ready="${ready}" data-item-code="${esc(d.ItemCode)}"
+                  ${isWoLocked ? 'disabled readonly' : ''}
+                  oninput="onBatchQtyInput('${esc(scopeKey)}', '${esc(d.Detail_ID)}')"
+                  class="bt-qty-input ct-focus-input erp-input h-12 flex-1 min-w-0 font-mono font-extrabold text-center text-lg ${isWoLocked ? 'bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed' : 'text-blue-900 bg-white border-2 border-blue-400'}">
+                <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="stepBatchRowQty('${esc(scopeKey)}', '${esc(d.Detail_ID)}', 1)"
+                  aria-label="Increase quantity"
+                  class="ct-focus-stepper w-12 h-12 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-900 text-xl font-extrabold flex items-center justify-center disabled:opacity-40 shrink-0">+</button>
+                <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="setSingleBatchRowMax('${esc(scopeKey)}', '${esc(d.Detail_ID)}', ${avail})"
+                  class="h-12 px-4 rounded-xl border-2 text-xs font-extrabold shrink-0 transition ${isWoLocked ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-60 cursor-not-allowed' : 'bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-800'}">
+                  Max
+                </button>
+              </div>
+              <div id="bt-err-${esc(scopeKey)}-${esc(d.Detail_ID)}" class="text-xs font-bold text-rose-600"></div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-slate-400 font-mono">${esc(d.Detail_ID)}</span>
+              <button type="button" onclick="toggleWoModalIsolation(false)" class="font-extrabold text-slate-500 hover:text-blue-700 hover:underline cursor-pointer">
+                Switch to All Lines (${allStageRows.length}) ›
+              </button>
+            </div>
+          </div>
+        `;
+      })() : '';
+
       container.innerHTML = `
         <div class="bg-slate-900 text-white px-4 sm:px-5 pt-2 pb-2.5 sm:py-3 shrink-0">
           <div class="sm:hidden w-10 h-1 rounded-full bg-slate-600 mx-auto mb-2"></div>
@@ -10640,40 +10756,33 @@
             </form>
           ` : ''}
 
-          <div class="bg-white rounded-xl border border-slate-200 p-2 space-y-2">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${stageSelectorPills || '<span class="text-xs text-slate-400">—</span>'}</div>
-            ${selectedFromStage ? `
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
-                <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                  <span class="text-[10.5px] font-extrabold text-slate-500 whitespace-nowrap shrink-0">Next ➔</span>
-                  <select id="bt-to-${esc(scopeKey)}" ${isWoLocked ? 'disabled' : ''} class="erp-input h-9 text-xs font-extrabold flex-1 min-w-0 ${isWoLocked ? 'bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed' : 'text-indigo-800'}">
-                    ${toOpts}
-                  </select>
+          ${isSingleFocusMode ? singleFocusCardHtml : `
+            <div class="bg-white rounded-xl border border-slate-200 p-2 space-y-2">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${stageSelectorPills || '<span class="text-xs text-slate-400">—</span>'}</div>
+              ${selectedFromStage ? `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                    <span class="text-[10.5px] font-extrabold text-slate-500 whitespace-nowrap shrink-0">Next ➔</span>
+                    <select id="bt-to-${esc(scopeKey)}" ${isWoLocked ? 'disabled' : ''} class="erp-input h-9 text-xs font-extrabold flex-1 min-w-0 ${isWoLocked ? 'bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed' : 'text-indigo-800'}">
+                      ${toOpts}
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${!isDoneStage ? `
+                      <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="fillTodoAllBatch('${esc(scopeKey)}')"
+                        class="h-9 px-2.5 rounded-lg bg-amber-500 text-white text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-amber-600'}">${esc(t('btn_fill_todo'))}</button>
+                    ` : ''}
+                    <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="fillMaxAllBatch('${esc(scopeKey)}')"
+                      class="h-9 px-2.5 rounded-lg bg-blue-600 text-white text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}">${esc(t('btn_fill_max'))}</button>
+                    <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="clearAllBatch('${esc(scopeKey)}')"
+                      class="h-9 px-2.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-100'}">${esc(t('btn_clear'))}</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${!isDoneStage ? `
-                    <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="fillTodoAllBatch('${esc(scopeKey)}')"
-                      class="h-9 px-2.5 rounded-lg bg-amber-500 text-white text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-amber-600'}">${esc(t('btn_fill_todo'))}</button>
-                  ` : ''}
-                  <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="fillMaxAllBatch('${esc(scopeKey)}')"
-                    class="h-9 px-2.5 rounded-lg bg-blue-600 text-white text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}">${esc(t('btn_fill_max'))}</button>
-                  <button type="button" ${isWoLocked ? 'disabled' : ''} onclick="clearAllBatch('${esc(scopeKey)}')"
-                    class="h-9 px-2.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-extrabold transition whitespace-nowrap ${isWoLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-100'}">${esc(t('btn_clear'))}</button>
-                </div>
-              </div>
-            ` : ''}
-          </div>
+              ` : ''}
+            </div>
 
-          ${selectedFromStage ? `
-            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-              ${isIsolated ? `
-                <div class="px-3 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2 text-xs">
-                  <span class="font-extrabold text-emerald-900">🎯 Showing 1 matched line</span>
-                  <button type="button" onclick="toggleWoModalIsolation(false)" class="font-extrabold text-blue-700 hover:text-blue-900 hover:underline whitespace-nowrap cursor-pointer">
-                    Show all ${allStageRows.length} lines
-                  </button>
-                </div>
-              ` : `
+            ${selectedFromStage ? `
+              <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                 <div class="px-2.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2">
                   <div class="relative flex-1 min-w-0">
                     <input id="bt-search-${esc(scopeKey)}" type="text" value="${esc(APP.woModal.search || '')}"
@@ -10690,52 +10799,52 @@
                       <button type="button" onclick="setWoModalStatusFilter('all')"
                         class="px-2 py-1 rounded-md transition whitespace-nowrap ${statusFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}">All (${allStageRows.length})</button>
                     </div>
-                    ${matchedRow && allStageRows.length > 1 ? `
-                      <button type="button" onclick="toggleWoModalIsolation(true)" title="Focus only matched scanned line"
+                    ${matchedRow ? `
+                      <button type="button" onclick="toggleWoModalIsolation(true)" title="Return to Single-Item Focus Mode"
                         class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-extrabold whitespace-nowrap">🎯 Focus</button>
                     ` : ''}
                   </div>
                 </div>
-              `}
 
-              <div class="px-3 py-1 bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-between gap-2">
-                <span>Tap a row to expand &amp; edit qty</span>
-                <span id="bt-row-count-${esc(scopeKey)}" class="font-mono text-cyan-300">${visibleStageRows.length} line${visibleStageRows.length === 1 ? '' : 's'} · ${totalAvailPcs} pcs</span>
-              </div>
+                <div class="px-3 py-1 bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-between gap-2">
+                  <span>Tap a row to expand &amp; edit qty</span>
+                  <span id="bt-row-count-${esc(scopeKey)}" class="font-mono text-cyan-300">${visibleStageRows.length} line${visibleStageRows.length === 1 ? '' : 's'} · ${totalAvailPcs} pcs</span>
+                </div>
 
-              <div id="bt-tbody-${esc(scopeKey)}" class="ct-accordion-list divide-y divide-slate-100">
-                ${renderControlTowerRowsHtml(visibleStageRows, selectedFromStage, scopeKey, wo.WO_ID)}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <button type="button" onclick="toggleWoModalHistory()" class="w-full min-h-[38px] px-3.5 py-2 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-700">
-              <span>${esc(t('modal_recent_history', { wo: wo.WO_ID }))} (${woLogs.length})${isWoLocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Read-Only</span>' : ''}</span>
-              <span>${APP.woModal.showHistory ? esc(t('collapse')) : esc(t('expand'))}</span>
-            </button>
-            ${APP.woModal.showHistory ? `
-              <div class="overflow-x-auto max-h-56 overflow-y-auto border-t border-slate-200">
-                <table class="w-full text-left">
-                  <thead class="bg-slate-50 text-[10.5px] uppercase text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th class="px-3 py-2">Timestamp</th>
-                      <th class="px-3 py-2">Detail_ID</th>
-                      <th class="px-3 py-2">ItemCode</th>
-                      <th class="px-3 py-2">From → To</th>
-                      <th class="px-3 py-2 text-right">Moved</th>
-                      <th class="px-3 py-2 text-right">Defect</th>
-                      <th class="px-3 py-2">Operator</th>
-                      <th class="px-3 py-2">Remark</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${logRowsHtml || '<tr><td colspan="8" class="px-4 py-6 text-center text-xs text-slate-400">No transfer logs recorded for this Work Order yet.</td></tr>'}
-                  </tbody>
-                </table>
+                <div id="bt-tbody-${esc(scopeKey)}" class="ct-accordion-list divide-y divide-slate-100">
+                  ${renderControlTowerRowsHtml(visibleStageRows, selectedFromStage, scopeKey, wo.WO_ID)}
+                </div>
               </div>
             ` : ''}
-          </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <button type="button" onclick="toggleWoModalHistory()" class="w-full min-h-[38px] px-3.5 py-2 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-700">
+                <span>${esc(t('modal_recent_history', { wo: wo.WO_ID }))} (${woLogs.length})${isWoLocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Read-Only</span>' : ''}</span>
+                <span>${APP.woModal.showHistory ? esc(t('collapse')) : esc(t('expand'))}</span>
+              </button>
+              ${APP.woModal.showHistory ? `
+                <div class="overflow-x-auto max-h-56 overflow-y-auto border-t border-slate-200">
+                  <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-[10.5px] uppercase text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-3 py-2">Timestamp</th>
+                        <th class="px-3 py-2">Detail_ID</th>
+                        <th class="px-3 py-2">ItemCode</th>
+                        <th class="px-3 py-2">From → To</th>
+                        <th class="px-3 py-2 text-right">Moved</th>
+                        <th class="px-3 py-2 text-right">Defect</th>
+                        <th class="px-3 py-2">Operator</th>
+                        <th class="px-3 py-2">Remark</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${logRowsHtml || '<tr><td colspan="8" class="px-4 py-6 text-center text-xs text-slate-400">No transfer logs recorded for this Work Order yet.</td></tr>'}
+                    </tbody>
+                  </table>
+                </div>
+              ` : ''}
+            </div>
+          `}
         </div>
 
         <div class="ct-sticky-footer px-3 sm:px-5 py-2.5 bg-white border-t border-slate-200 space-y-2 shrink-0">
@@ -10786,6 +10895,9 @@
           </div>
         </div>
       `;
+      if (isSingleFocusMode && selectedFromStage) {
+        updateBatchSummaryBar(scopeKey);
+      }
     }
 
     function openQuickItemTransferPopup(woId, detailId, preferredStage) {
